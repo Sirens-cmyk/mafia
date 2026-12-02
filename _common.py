@@ -31,19 +31,31 @@ def read_json(handler):
     except Exception:
         raise ApiError(400, 'JSON نامعتبر است')
 
-def require_env():
-    if not all([SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, TELEGRAM_BOT_TOKEN]):
+def require_env(telegram=False):
+    required = [SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY]
+    if telegram:
+        required.append(TELEGRAM_BOT_TOKEN)
+    if not all(required):
         raise ApiError(500, 'تنظیمات سرور کامل نیست')
 
 def verify_init_data(init_data):
-    require_env()
+    require_env(telegram=True)
     if not isinstance(init_data, str) or len(init_data) > 8192:
         raise ApiError(401, 'احراز هویت تلگرام نامعتبر است')
-    values = dict(urllib.parse.parse_qsl(init_data, keep_blank_values=True, strict_parsing=True))
+    try:
+        pairs = urllib.parse.parse_qsl(init_data, keep_blank_values=True, strict_parsing=True)
+        if len({k for k, _ in pairs}) != len(pairs):
+            raise ValueError('duplicate keys')
+        values = dict(pairs)
+    except Exception:
+        raise ApiError(401, 'اطلاعات ورود تلگرام نامعتبر است')
     received_hash = values.pop('hash', None)
     if not received_hash:
         raise ApiError(401, 'امضای تلگرام موجود نیست')
-    auth_date = int(values.get('auth_date', '0'))
+    try:
+        auth_date = int(values.get('auth_date', '0'))
+    except (TypeError, ValueError):
+        raise ApiError(401, 'زمان نشست تلگرام نامعتبر است')
     now = int(time.time())
     if auth_date > now + 60 or now - auth_date > MAX_INIT_AGE:
         raise ApiError(401, 'اعتبار نشست تلگرام منقضی شده است')
@@ -78,8 +90,7 @@ def sb_request(path, method='GET', payload=None, prefer=None):
             raw = response.read()
             return json.loads(raw) if raw else None
     except urllib.error.HTTPError as e:
-        detail = e.read().decode('utf-8', 'replace')[:1000]
-        raise ApiError(502, 'خطا در پایگاه داده: ' + detail)
+        raise ApiError(502, 'عملیات پایگاه داده ناموفق بود')
     except Exception:
         raise ApiError(502, 'ارتباط با پایگاه داده برقرار نشد')
 
