@@ -91,15 +91,65 @@ function showRoomLobby(room,players=[]){
   const startBtn=$('#startGame');
   if(startBtn) startBtn.onclick=async()=>{startBtn.disabled=true;startBtn.textContent='در حال شروع…';try{const data=await apiPost('/api/start_game',{code:room.code});showGameScreen(data)}catch(e){notify(e.message);startBtn.disabled=false;startBtn.textContent='شروع بازی و تقسیم نقش‌ها'}};
 }
+
+let mafiaPollTimer=null;
+let mafiaRefreshing=false;
 function showGameScreen(data){
   const roleNames={godfather:'پدرخوانده',mafia:'مافیا',doctor:'پزشک',detective:'کارآگاه',sniper:'تک‌تیرانداز',citizen:'شهروند'};
   const roleIcons={godfather:'♛',mafia:'♠',doctor:'✚',detective:'⌕',sniper:'◎',citizen:'⚑'};
   const role=data.me?.role||'citizen', team=data.me?.team==='mafia'?'مافیا':'شهروند';
+  const phase=data.game?.phase||'night';
+  const phaseNames={night:'شب',day:'بحث روز',voting:'رأی‌گیری',finished:'پایان بازی'};
+  const alivePlayers=(data.players||[]).filter(p=>p.is_alive);
   const roster=(data.players||[]).map(p=>`<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #263248"><span>${Number(p.seat_number)}. ${escapeHtml(p.full_name)}${p.is_me?' · شما':''}</span><b style="color:${p.is_alive?'#73d6a0':'#d66'}">${p.is_alive?'زنده':'حذف‌شده'}</b></div>`).join('');
   const mafiaInfo=data.me?.team==='mafia'?`<div class="panel" style="padding:12px;margin-top:12px"><b>هم‌تیمی‌های مافیا</b>${(data.mafia_teammates||[]).map(p=>`<p>${Number(p.seat_number)}. ${escapeHtml(p.full_name)} · ${roleNames[p.role]||'مافیا'}</p>`).join('')}</div>`:'';
-  openModal(`<span class="eyebrow">بازی آغاز شد · شب ${Number(data.game?.round_number||1)}</span><div class="role-detail"><div class="role-portrait">${roleIcons[role]||'♟'}</div><div><small style="color:#e9bd70">نقش محرمانه تو · ${team}</small><h2>${roleNames[role]||'شهروند'}</h2><p>این نقش فقط برای حساب تلگرام تو نمایش داده می‌شود.</p></div></div>${mafiaInfo}<div class="panel" style="padding:14px;margin-top:14px"><b>وضعیت بازیکنان</b>${roster}</div><p>فاز فعلی: ${data.game?.phase==='night'?'شب':'روز'} · موتور اقدامات شب و رأی‌گیری در مرحله بعدی فعال می‌شود.</p><button class="outline-btn modal-action" id="refreshGame">به‌روزرسانی وضعیت بازی</button>`);
-  $('#refreshGame').onclick=async()=>{try{showGameScreen(await apiPost('/api/game_state',{code:data.room?.code}))}catch(e){notify(e.message)}};
+  const myActions=data.my_actions||[];
+  const hasActed=myActions.some(a=>Number(a.round_number)===Number(data.game?.round_number)&&a.phase===phase);
+  const actionForRole=phase==='voting'?'vote':({
+    godfather:'mafia_kill',mafia:'mafia_kill',doctor:'doctor_save',
+    detective:'detective_check',sniper:'sniper_shoot'
+  }[role]||null);
+  const canAct=!!actionForRole&&!hasActed&&phase!=='finished';
+  const actionLabels={vote:'رأی به این بازیکن',mafia_kill:'انتخاب برای حذف شبانه',doctor_save:'انتخاب برای نجات',detective_check:'بررسی هویت',sniper_shoot:'شلیک به این بازیکن'};
+  const actionButtons=canAct?`<div class="panel" style="padding:14px;margin-top:14px"><b>${actionLabels[actionForRole]}</b><p style="font-size:12px;color:#9aa8bc">انتخاب تو محرمانه ثبت می‌شود.</p>${alivePlayers.filter(p=>!p.is_me||actionForRole==='doctor_save').map(p=>`<button class="outline-btn modal-action game-target" data-target="${escapeHtml(p.user_id)}" data-action="${actionForRole}" style="margin-top:8px">${Number(p.seat_number)} · ${escapeHtml(p.full_name)}</button>`).join('')}</div>`:'';
+  const eventHtml=(data.events||[]).slice(-8).map(e=>`<p style="margin:7px 0;font-size:13px">${escapeHtml(e.message||'')}</p>`).join('');
+  const status=phase==='finished'?(data.game?.winner==='mafia'?'مافیا پیروز شد!':'شهروندان پیروز شدند!'):(hasActed?'اقدامت ثبت شده؛ منتظر بقیه بازیکنان بمان.':phase==='day'?'زمان گفتگو و تحلیل است.':'نوبت خودت را انتخاب کن.');
+  openModal(`<span class="eyebrow">بازی زنده · ${escapeHtml(data.room?.code||'')}</span>
+    <div class="role-detail"><div class="role-portrait">${roleIcons[role]||'♟'}</div><div><small style="color:#e9bd70">نقش محرمانه تو · ${team}</small><h2>${roleNames[role]||'شهروند'}</h2><p>دور ${Number(data.game?.round_number||1)} · ${phaseNames[phase]||phase}</p></div></div>
+    ${mafiaInfo}
+    <div class="panel" style="padding:14px;margin-top:14px"><b>وضعیت بازی</b><p>${escapeHtml(status)}</p>${phase==='finished'?`<b>${escapeHtml(data.game?.winner==='mafia'?'پیروزی مافیا':'پیروزی شهروندان')}</b>`:''}</div>
+    ${actionButtons}
+    <div class="panel" style="padding:14px;margin-top:14px"><b>بازیکنان</b>${roster}</div>
+    <div class="panel" style="padding:14px;margin-top:14px"><b>گزارش بازی</b>${eventHtml||'<p>هنوز گزارشی ثبت نشده است.</p>'}</div>
+    <button class="outline-btn modal-action" id="refreshGame">به‌روزرسانی وضعیت بازی</button>`);
+  $$('.game-target').forEach(btn=>btn.onclick=async()=>{
+    btn.disabled=true;btn.textContent='در حال ثبت…';
+    try{
+      await apiPost('/api/submit_action',{code:data.room.code,action:btn.dataset.action,target_user_id:btn.dataset.target});
+      notify('اقدام تو محرمانه ثبت شد');
+      await refreshMafiaGame(data.room.code);
+    }catch(e){notify(e.message);btn.disabled=false;btn.textContent='تلاش دوباره'}
+  });
+  $('#refreshGame').onclick=()=>refreshMafiaGame(data.room.code);
+  if(mafiaPollTimer) clearTimeout(mafiaPollTimer);
+  if(phase!=='finished') mafiaPollTimer=setTimeout(()=>refreshMafiaGame(data.room.code),4500);
 }
+async function refreshMafiaGame(code){
+  if(mafiaRefreshing)return;
+  mafiaRefreshing=true;
+  try{
+    // Host drives bot turns and timed phase transitions; server verifies host identity.
+    const current=await apiPost('/api/game_state',{code});
+    if(current.room?.is_host){
+      try{await apiPost('/api/bot_turn',{code})}catch(e){/* no bots or no eligible bot action */}
+      try{await apiPost('/api/advance_game',{code})}catch(e){notify(e.message)}
+    }
+    const fresh=await apiPost('/api/game_state',{code});
+    showGameScreen(fresh);
+  }catch(e){notify(e.message||'دریافت وضعیت بازی ناموفق بود')}
+  finally{mafiaRefreshing=false}
+}
+
 function roomForm(kind='public'){
  const isPrivate=kind==='private';
  openModal(`<span class="eyebrow">${isPrivate?'میز اختصاصی تو':'ورود به جمع بازیکنان'}</span><h2>${isPrivate?'ساخت اتاق خصوصی':'اتاق عمومی'}</h2><p>در حال حاضر اتاق ۶ نفره رایگان فعال است. اتاق‌های پولی پس از تکمیل پرداخت امن تلگرام فعال می‌شوند.</p>
