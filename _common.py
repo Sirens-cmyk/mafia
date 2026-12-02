@@ -90,8 +90,16 @@ def sb_request(path, method='GET', payload=None, prefer=None):
             raw = response.read()
             return json.loads(raw) if raw else None
     except urllib.error.HTTPError as e:
+        # Diagnostic only: keep client response generic; expose sanitized provider
+        # response in Vercel Runtime Logs so we can identify the exact DB failure.
+        try:
+            detail = e.read(3000).decode('utf-8', errors='replace')
+        except Exception:
+            detail = '<unable to read provider response>'
+        print('SUPABASE_HTTP_ERROR', 'path=' + path, 'method=' + method, 'status=' + str(e.code), 'body=' + detail[:2500], flush=True)
         raise ApiError(502, 'عملیات پایگاه داده ناموفق بود')
-    except Exception:
+    except Exception as e:
+        print('SUPABASE_CONNECTION_ERROR', 'path=' + path, 'method=' + method, 'type=' + type(e).__name__, 'detail=' + str(e)[:500], flush=True)
         raise ApiError(502, 'ارتباط با پایگاه داده برقرار نشد')
 
 def get_or_create_user(tg_user):
@@ -130,3 +138,4 @@ class Handler(BaseHTTPRequestHandler):
             send(self, e.status, {'ok': False, 'error': e.message})
         except Exception:
             send(self, 500, {'ok': False, 'error': 'خطای داخلی سرور'})
+            
