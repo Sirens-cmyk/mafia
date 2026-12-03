@@ -3,10 +3,15 @@ from _common import Handler, authenticated_user, sb_request, ApiError
 class handler(Handler):
     def do_GET(self):
         def action():
+            # Lazy cleanup: never let cleanup failure block the public room list.
+            try:
+                sb_request("rpc/cleanup_stale_mafia_rooms", "POST", {"p_inactive_hours": 24})
+            except ApiError as exc:
+                print("ROOM_CLEANUP_WARNING", str(exc), flush=True)
             rows = sb_request(
                 "rooms?select=id,code,settings,capacity,visibility,status,phase,"
                 "entry_fee,prize_pool,created_at,room_players(count)"
-                "&visibility=eq.public&status=eq.waiting&order=created_at.desc&limit=30"
+                "&visibility=eq.public&status=eq.waiting&archived_at=is.null&order=created_at.desc&limit=30"
             )
             rooms = []
             for row in rows or []:

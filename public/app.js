@@ -75,9 +75,16 @@ function showRoomLobby(room,players=[]){
     return `<div style="display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #263248"><span>${i+1}. ${p?escapeHtml(p.full_name||'بازیکن'):'جای خالی' }${p?.is_host?' · میزبان':''}${p?.is_me?' · شما':''}</span><b style="color:${p?(p.ready?'#73d6a0':'#e6bd70'):'#718096'}">${p?(p.ready?'آماده':'در انتظار'):'—'}</b></div>`;
   }).join('');
   const canStart=!!myPlayer?.is_host && players.length===Number(room.capacity) && readyCount===Number(room.capacity);
-  openModal(`<span class="eyebrow">لابی آنلاین · ${escapeHtml(room.code||'')}</span><h2>${escapeHtml(room.name||'میز مافیا')}</h2><p>کد: <b>${escapeHtml(room.code||'')}</b> · ${players.length}/${Number(room.capacity)} بازیکن · ${readyCount} آماده</p><div class="panel" style="padding:14px;margin:14px 0"><b>وضعیت بازیکنان</b><div style="margin-top:10px">${playerRows}</div></div><p>کد دعوت را برای دوستانت بفرست:</p><button class="outline-btn modal-action" id="copyRoomCode">کپی کد اتاق</button><button class="primary-btn modal-action" id="toggleReady" ${!myPlayer?'disabled':''}>${myPlayer?.ready?'لغو آمادگی':'آماده‌ام'}</button><button class="outline-btn modal-action" id="refreshRoom">به‌روزرسانی لابی</button>${myPlayer?.is_host && Number(room.entry_fee||0)===0?`<button class="outline-btn modal-action" id="fillBots">تکمیل ظرفیت با ربات‌های آزمایشی</button>`:'' }${myPlayer?.is_host?`<button class="primary-btn modal-action" id="startGame" ${canStart?'':'disabled'} style="${canStart?'':'opacity:.45'}">شروع بازی و تقسیم نقش‌ها</button>`:''}<p style="font-size:12px;color:#91a0b5;text-align:center">شروع فقط با حضور ۶ بازیکن و آمادگی همه امکان‌پذیر است.</p>`);
+  openModal(`<span class="eyebrow">لابی آنلاین · ${escapeHtml(room.code||'')}</span><h2>${escapeHtml(room.name||'میز مافیا')}</h2><p>کد: <b>${escapeHtml(room.code||'')}</b> · ${players.length}/${Number(room.capacity)} بازیکن · ${readyCount} آماده</p><div class="panel" style="padding:14px;margin:14px 0"><b>وضعیت بازیکنان</b><div style="margin-top:10px">${playerRows}</div></div><p>کد دعوت را برای دوستانت بفرست:</p><button class="outline-btn modal-action" id="copyRoomCode">کپی کد اتاق</button><button class="primary-btn modal-action" id="toggleReady" ${!myPlayer?'disabled':''}>${myPlayer?.ready?'لغو آمادگی':'آماده‌ام'}</button><button class="outline-btn modal-action" id="refreshRoom">به‌روزرسانی لابی</button>${myPlayer?.is_host && Number(room.entry_fee||0)===0?`<button class="outline-btn modal-action" id="fillBots">تکمیل ظرفیت با ربات‌های آزمایشی</button>`:'' }${myPlayer?.is_host?`<button class="primary-btn modal-action" id="startGame" ${canStart?'':'disabled'} style="${canStart?'':'opacity:.45'}">شروع بازی و تقسیم نقش‌ها</button><button class="outline-btn modal-action" id="cancelRoom" style="border-color:#b77932;color:#e6bd70">لغو و بستن اتاق</button>`:''}<p style="font-size:12px;color:#91a0b5;text-align:center">شروع فقط با حضور ۶ بازیکن و آمادگی همه امکان‌پذیر است.</p>`);
   $('#copyRoomCode').onclick=()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(room.code).then(()=>notify('کد اتاق کپی شد')).catch(()=>notify('کد اتاق: '+room.code));else notify('کد اتاق: '+room.code)};
   $('#refreshRoom').onclick=()=>refreshRoomLobby(room.code);
+  const cancelRoomBtn=$('#cancelRoom');
+  if(cancelRoomBtn) cancelRoomBtn.onclick=async()=>{
+    if(!confirm('اتاق لغو شود؟ بازیکنان از این اتاق خارج می‌شوند و سابقه آن برای بررسی باقی می‌ماند.'))return;
+    cancelRoomBtn.disabled=true;
+    try{await apiPost('/api/manage_room',{code:room.code,action:'cancel'});notify('اتاق لغو شد');closeModal();await loadPublicRooms()}
+    catch(e){notify(e.message);cancelRoomBtn.disabled=false}
+  };
   const fillBotsBtn=$('#fillBots');
   if(fillBotsBtn) fillBotsBtn.onclick=async()=>{
     fillBotsBtn.disabled=true; fillBotsBtn.textContent='در حال افزودن ربات‌ها…';
@@ -121,7 +128,8 @@ function showGameScreen(data){
     ${actionButtons}
     <div class="panel" style="padding:14px;margin-top:14px"><b>بازیکنان</b>${roster}</div>
     <div class="panel" style="padding:14px;margin-top:14px"><b>گزارش بازی</b>${eventHtml||'<p>هنوز گزارشی ثبت نشده است.</p>'}</div>
-    <button class="outline-btn modal-action" id="refreshGame">به‌روزرسانی وضعیت بازی</button>`);
+    <button class="outline-btn modal-action" id="refreshGame">به‌روزرسانی وضعیت بازی</button>
+    ${data.room?.is_host?(phase==='finished'?`<button class="outline-btn modal-action" id="archiveRoom" style="border-color:#b77932;color:#e6bd70">آرشیو این اتاق</button>`:`<button class="outline-btn modal-action" id="terminateGame" style="border-color:#b77932;color:#e6bd70">خاتمه بازی توسط میزبان</button>`):''}`);
   $$('.game-target').forEach(btn=>btn.onclick=async()=>{
     btn.disabled=true;btn.textContent='در حال ثبت…';
     try{
@@ -131,6 +139,20 @@ function showGameScreen(data){
     }catch(e){notify(e.message);btn.disabled=false;btn.textContent='تلاش دوباره'}
   });
   $('#refreshGame').onclick=()=>refreshMafiaGame(data.room.code);
+  const terminateBtn=$('#terminateGame');
+  if(terminateBtn) terminateBtn.onclick=async()=>{
+    if(!confirm('بازی فوراً خاتمه یابد؟ نتیجه برد یا باخت ثبت نمی‌شود و سابقه بازی حفظ خواهد شد.'))return;
+    terminateBtn.disabled=true;
+    try{await apiPost('/api/manage_room',{code:data.room.code,action:'terminate'});notify('بازی خاتمه یافت');await refreshMafiaGame(data.room.code)}
+    catch(e){notify(e.message);terminateBtn.disabled=false}
+  };
+  const archiveBtn=$('#archiveRoom');
+  if(archiveBtn) archiveBtn.onclick=async()=>{
+    if(!confirm('این اتاق از فهرست‌ها آرشیو شود؟ سابقه آن حذف نمی‌شود.'))return;
+    archiveBtn.disabled=true;
+    try{await apiPost('/api/manage_room',{code:data.room.code,action:'archive'});notify('اتاق آرشیو شد');closeModal();await loadPublicRooms()}
+    catch(e){notify(e.message);archiveBtn.disabled=false}
+  };
   if(mafiaPollTimer) clearTimeout(mafiaPollTimer);
   if(phase!=='finished') mafiaPollTimer=setTimeout(()=>refreshMafiaGame(data.room.code),4500);
 }
