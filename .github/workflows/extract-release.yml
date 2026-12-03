@@ -18,7 +18,7 @@ jobs:
 
       - name: Extract release ZIP
         run: |
-          ZIP="mafia-pro-v2-release-candidate-schema-checked.zip"
+          ZIP="mafia-pro-v2-room-management.zip"
           test -f "$ZIP"
           mkdir -p /tmp/mafia-release
           unzip -q "$ZIP" -d /tmp/mafia-release
