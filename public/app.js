@@ -343,7 +343,7 @@ const roles={
 function roleBook(){
  const entries=Object.entries(roles);
  openModal(`<div class="hub-page"><span class="eyebrow">راهنمای بازی · دانشنامه نقش‌ها</span><h2>دفترچه نقش‌ها</h2><p class="hub-sub">نقش‌ها بر اساس تیم و سبک بازی دسته‌بندی شده‌اند.</p><div class="hub-role-grid">${entries.map(([name,v])=>`<button class="hub-role-card" data-hub-role="${escapeHtml(name)}"><span>${v[0]}</span><b>${escapeHtml(name)}</b><small>${v[1]}</small></button>`).join('')}</div><p class="hub-note">توجه: این دفترچه راهنمای سناریوهاست؛ همه توانایی‌های نقش‌های پیشرفته هنوز به موتور بازی متصل نشده‌اند.</p></div>`);
- $('[data-hub-role]').forEach(b=>b.onclick=()=>{const name=b.dataset.hubRole,[icon,team,desc]=roles[name];openModal(`<div class="hub-page"><span class="eyebrow">دانشنامه نقش · ${team}</span><div class="role-detail"><div class="role-portrait">${icon}</div><div><h2>${escapeHtml(name)}</h2><p>${escapeHtml(desc)}</p></div></div><button class="outline-btn modal-action" id="backRoles">بازگشت به دفترچه</button></div>`);$('#backRoles').onclick=roleBook});
+ $$('[data-hub-role]').forEach(b=>b.onclick=()=>{const name=b.dataset.hubRole,[icon,team,desc]=roles[name];openModal(`<div class="hub-page"><span class="eyebrow">دانشنامه نقش · ${team}</span><div class="role-detail"><div class="role-portrait">${icon}</div><div><h2>${escapeHtml(name)}</h2><p>${escapeHtml(desc)}</p></div></div><button class="outline-btn modal-action" id="backRoles">بازگشت به دفترچه</button></div>`);$('#backRoles').onclick=roleBook});
 }
 async function hubRequest(action){return apiPost('/api/me',{action})}
 async function shopPage(){
@@ -357,10 +357,10 @@ async function shopPage(){
    const box=$('#shopContent'); if(!box)return;
    if(tab==='catalog') box.innerHTML=(d.items||[]).map(x=>`<article class="hub-item"><div class="hub-item-art">${({mask:'◉',outfit:'♜',avatar_frame:'⬡',effect:'✦',nameplate:'♛'})[x.category]||'✦'}</div><div class="hub-item-info"><b>${escapeHtml(x.name)}</b><small>${cats[x.category]||'ویژه'} · ${escapeHtml(x.description||'آیتم تزئینی')}</small><strong>${formatStars(x.price_stars)} ★</strong></div><button class="hub-buy" data-buy="${x.id}">جزئیات خرید</button></article>`).join('')||'<p class="hub-empty">هنوز کالایی در فروشگاه ثبت نشده است.</p>';
    else box.innerHTML=(d.inventory||[]).map(x=>{const item=x.shop_items||{};return `<article class="hub-item"><div class="hub-item-art">✦</div><div class="hub-item-info"><b>${escapeHtml(item.name||'آیتم')}</b><small>${cats[item.category]||'ویژه'}</small></div><button class="hub-buy" data-equip="${x.id}">${x.is_equipped?'فعال شده':'استفاده'}</button></article>`}).join('')||'<p class="hub-empty">هنوز وسیله‌ای نداری. از فروشگاه شروع کن.</p>';
-   $('[data-buy]',box).forEach(b=>b.onclick=()=>notify('برای خرید واقعی، اتصال فاکتور Stars و تأیید پرداخت سمت ربات باید تکمیل شود؛ هیچ مبلغی کسر نمی‌شود.'));
-   $('[data-equip]',box).forEach(b=>b.onclick=async()=>{b.disabled=true;try{await apiPost('/api/me',{action:'equip',inventory_id:b.dataset.equip});notify('وسیله فعال شد');shopPage()}catch(e){notify(e.message);b.disabled=false}});
+   $$('[data-buy]',box).forEach(b=>b.onclick=()=>notify('برای خرید واقعی، اتصال فاکتور Stars و تأیید پرداخت سمت ربات باید تکمیل شود؛ هیچ مبلغی کسر نمی‌شود.'));
+   $$('[data-equip]',box).forEach(b=>b.onclick=async()=>{b.disabled=true;try{await apiPost('/api/me',{action:'equip',inventory_id:b.dataset.equip});notify('وسیله فعال شد');shopPage()}catch(e){notify(e.message);b.disabled=false}});
   };
-  render('catalog');$('[data-shop-tab]').forEach(b=>b.onclick=()=>{$('[data-shop-tab]').forEach(x=>x.classList.toggle('selected',x===b));render(b.dataset.shopTab)});
+  render('catalog');$$('[data-shop-tab]').forEach(b=>b.onclick=()=>{$$('[data-shop-tab]').forEach(x=>x.classList.toggle('selected',x===b));render(b.dataset.shopTab)});
  }catch(e){openModal(`<div class="hub-page"><h2>بازار سیاه</h2><p>${escapeHtml(e.message)}</p></div>`)}
 }
 async function rankingPage(){
@@ -377,10 +377,10 @@ function playerProfilePage(){
 }
 function gameMenu(){
  openModal(`<div class="hub-page"><span class="eyebrow">MAFIA PRO · MENU</span><h2>منوی بازی</h2><div class="hub-menu-grid"><button data-menu="rooms">♟<b>اتاق‌ها</b><small>ساخت و ورود به بازی</small></button><button data-menu="roles">▤<b>دفترچه نقش‌ها</b><small>قوانین و توانایی‌ها</small></button><button data-menu="shop">✦<b>بازار سیاه</b><small>نقاب و آیتم‌های ظاهری</small></button><button data-menu="ranking">♛<b>رتبه‌بندی</b><small>تالار برترین‌ها</small></button><button data-menu="events">🏆<b>مسابقات</b><small>رویدادهای فصل</small></button><button data-menu="profile">◉<b>پروفایل</b><small>آمار و کیف پول</small></button></div><p class="hub-note">پشتیبانی، مأموریت‌ها، جایزه روزانه و پنل مدیریت در مراحل بعدی به همین منو اضافه می‌شوند.</p></div>`);
- $('[data-menu]').forEach(b=>b.onclick=()=>{const x=b.dataset.menu;if(x==='rooms')roomForm('public');if(x==='roles')roleBook();if(x==='shop')shopPage();if(x==='ranking')rankingPage();if(x==='events')competitionsPage();if(x==='profile')playerProfilePage()});
+ $$('[data-menu]').forEach(b=>b.onclick=()=>{const x=b.dataset.menu;if(x==='rooms')roomForm('public');if(x==='roles')roleBook();if(x==='shop')shopPage();if(x==='ranking')rankingPage();if(x==='events')competitionsPage();if(x==='profile')playerProfilePage()});
 }
-$('[data-role]').forEach(b=>b.onclick=()=>{const [icon,team,desc]=roles[b.dataset.role];openModal(`<span class="eyebrow">دفترچه نقش‌ها · ${team}</span><div class="role-detail"><div class="role-portrait">${icon}</div><div><h2>${b.dataset.role}</h2><p>${desc}</p></div></div><button class="outline-btn modal-action" id="roleClose">بستن کارت</button>`);$('#roleClose').onclick=closeModal});
-$('[data-view]').forEach(b=>b.onclick=()=>{const view=b.dataset.view;$('.bottom-nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===view));if(view==='rooms')roomForm('public');else if(view==='roles')roleBook();else if(view==='ranking')rankingPage();else if(view==='profile')playerProfilePage();else window.scrollTo({top:0,behavior:'smooth'})});
+$$('[data-role]').forEach(b=>b.onclick=()=>{const [icon,team,desc]=roles[b.dataset.role];openModal(`<span class="eyebrow">دفترچه نقش‌ها · ${team}</span><div class="role-detail"><div class="role-portrait">${icon}</div><div><h2>${b.dataset.role}</h2><p>${desc}</p></div></div><button class="outline-btn modal-action" id="roleClose">بستن کارت</button>`);$('#roleClose').onclick=closeModal});
+$$('[data-view]').forEach(b=>b.onclick=()=>{const view=b.dataset.view;$$('.bottom-nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===view));if(view==='rooms')roomForm('public');else if(view==='roles')roleBook();else if(view==='ranking')rankingPage();else if(view==='profile')playerProfilePage();else window.scrollTo({top:0,behavior:'smooth'})});
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 $('#walletBtn').onclick=playerProfilePage;
 $('#menuBtn').onclick=gameMenu;
