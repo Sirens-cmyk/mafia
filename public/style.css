@@ -85,3 +85,30 @@ button:disabled{cursor:not-allowed;filter:grayscale(.25);}
 .immersive-table[data-skin="modern"]:before{border:7px solid #45d7e8aa;box-shadow:0 0 0 5px #37cce833,0 0 45px #22c8e866,inset 0 0 35px #00121b}
 .immersive-table[data-skin="detective"]{background:radial-gradient(ellipse at 50% 45%,#75503b 0%,#392820 39%,#11141a 78%),repeating-linear-gradient(0deg,#d6a16b0a 0 1px,transparent 1px 5px);border-color:#d49a6a;box-shadow:inset 0 0 70px #080403dd,0 0 0 3px #b8794a33,0 14px 34px #0009}
 .immersive-table[data-skin="detective"]:before{border:7px solid #c88a5caa;box-shadow:0 0 0 5px #c88a5c33,0 0 45px #b36b4380,inset 0 0 35px #1b0c08}
+
+
+/* Distinct full-surface table scenes: each selected skin changes the actual board artwork. */
+.immersive-table[data-skin="classic"]{
+ background-image:
+  radial-gradient(ellipse at 50% 48%,rgba(23,77,55,.28) 0 22%,transparent 23%),
+  repeating-conic-gradient(from 12deg at 50% 50%,rgba(225,190,120,.035) 0 2deg,transparent 2deg 8deg),
+  radial-gradient(ellipse at 50% 50%,#315b45 0%,#18372e 42%,#0a1520 78%);
+}
+.immersive-table[data-skin="modern"]{
+ background-image:
+  linear-gradient(135deg,transparent 0 43%,rgba(87,222,239,.12) 43.2% 43.6%,transparent 43.8% 100%),
+  repeating-linear-gradient(0deg,rgba(83,205,231,.055) 0 1px,transparent 1px 22px),
+  repeating-linear-gradient(90deg,rgba(83,205,231,.055) 0 1px,transparent 1px 22px),
+  radial-gradient(ellipse at 50% 48%,#176078 0%,#102c42 48%,#071321 85%);
+}
+.immersive-table[data-skin="detective"]{
+ background-image:
+  radial-gradient(ellipse at 50% 48%,transparent 0 22%,rgba(211,151,104,.16) 22.5% 23%,transparent 23.5%),
+  repeating-linear-gradient(135deg,rgba(222,171,128,.055) 0 2px,transparent 2px 18px),
+  radial-gradient(ellipse at 50% 48%,#674234 0%,#382722 48%,#11141d 86%);
+}
+.immersive-table[data-skin="classic"]:before{border-color:#c69a57aa}
+.immersive-table[data-skin="modern"]:before{border-color:#54d2e5bb;box-shadow:0 0 0 4px #59cce422,0 0 38px #29b7d977,inset 0 0 30px #0009}
+.immersive-table[data-skin="detective"]:before{border-color:#d39a70aa;box-shadow:0 0 0 4px #c58c5e20,0 0 34px #a65f3b66,inset 0 0 30px #0009}
+.game-experience[data-skin="modern"] .secret-role-card{border-color:#53cde577;background:linear-gradient(120deg,#102a3b,#0c1625)}
+.game-experience[data-skin="detective"] .secret-role-card{border-color:#c58c5e77;background:linear-gradient(120deg,#30211f,#101722)}
