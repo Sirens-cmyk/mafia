@@ -184,7 +184,10 @@ function showGameScreen(data){
   const canAct=!!actionForRole&&!hasActed&&phase!=='finished';
   const actionLabels={vote:'رأی به این بازیکن',mafia_kill:'انتخاب برای حذف شبانه',doctor_save:'انتخاب برای نجات',detective_check:'بررسی هویت',sniper_shoot:'شلیک به این بازیکن'};
   const actionButtons=canAct?`<div class="panel" style="padding:14px;margin-top:14px"><b>${actionLabels[actionForRole]}</b><p style="font-size:12px;color:#9aa8bc">انتخاب تو محرمانه ثبت می‌شود.</p>${alivePlayers.filter(p=>!p.is_me||actionForRole==='doctor_save').map(p=>`<button class="outline-btn modal-action game-target" data-target="${escapeHtml(p.user_id)}" data-action="${actionForRole}" style="margin-top:8px">${Number(p.seat_number)} · ${escapeHtml(p.full_name)}</button>`).join('')}</div>`:'';
-  const eventHtml=(data.events||[]).slice(-8).map(e=>`<p style="margin:7px 0;font-size:13px">${escapeHtml(e.message||'')}</p>`).join('');
+  const chatEvents=(data.events||[]).filter(e=>e.event_type==='chat_message').slice(-20);
+  const eventHtml=(data.events||[]).filter(e=>e.event_type!=='chat_message').slice(-8).map(e=>`<p style="margin:7px 0;font-size:13px">${escapeHtml(e.message||'')}</p>`).join('');
+  const chatPanel=phase==='day'&&(data.players||[]).some(p=>p.is_me&&p.is_alive)?`<section class="game-info-panel"><div class="lobby-section-title"><b>گفتگوی روز</b><small>پیام‌ها برای همه بازیکنان زنده قابل مشاهده است</small></div><div id="dayChatFeed" class="event-feed" style="max-height:220px;overflow:auto">${chatEvents.map(e=>`<p style="margin:7px 0;font-size:13px">${escapeHtml(e.message||'')}</p>`).join('')||'<p>هنوز پیامی ارسال نشده است.</p>'}</div><div style="display:flex;gap:8px;margin-top:10px"><input id="dayChatInput" maxlength="500" placeholder="پیامت را بنویس…" style="flex:1;min-width:0;border-radius:12px;padding:12px;background:#101522;color:#fff;border:1px solid #343c50"><button class="primary-btn" id="sendDayChat" type="button">ارسال</button></div></section>`:'';
+
   const status=phase==='finished'?(data.game?.winner==='mafia'?'مافیا پیروز شد!':'شهروندان پیروز شدند!'):(hasActed?'اقدامت ثبت شده؛ منتظر بقیه بازیکنان بمان.':phase==='day'?'زمان گفتگو و تحلیل است.':'نوبت خودت را انتخاب کن.');
   const savedSkin=data.room?.settings?.table_skin||getRoomSkin(data.room?.code||'game');
   const skinNames={classic:'عمارت کلاسیک',modern:'شهر مدرن',detective:'اتاق کارآگاهی'};
@@ -199,6 +202,7 @@ function showGameScreen(data){
     ${mafiaInfo}${actionButtons}
     <section class="game-info-panel"><div class="lobby-section-title"><b>بازیکنان</b><small>${alivePlayers.length} زنده از ${(data.players||[]).length}</small></div>${roster}</section>
     <section class="game-info-panel"><div class="lobby-section-title"><b>گزارش اتفاقات</b><small>آخرین رویدادها</small></div><div class="event-feed">${eventHtml||'<p>هنوز گزارشی ثبت نشده است.</p>'}</div></section>
+    ${chatPanel}
     <button class="outline-btn modal-action" id="refreshGame">↻ به‌روزرسانی وضعیت بازی</button>
     ${data.room?.is_host?(phase==='finished'?`<button class="outline-btn modal-action" id="archiveRoom">آرشیو این اتاق</button>`:`<button class="outline-btn modal-action danger-outline" id="terminateGame">خاتمه بازی توسط میزبان</button>`):''}
   </div>`);
@@ -230,6 +234,21 @@ function showGameScreen(data){
       await refreshMafiaGame(data.room.code);
     }catch(e){notify(e.message);btn.disabled=false;btn.textContent='تلاش دوباره'}
   });
+  const chatInput=$('#dayChatInput'), chatSend=$('#sendDayChat');
+  if(chatInput&&chatSend){
+    const sendChat=async()=>{
+      const message=chatInput.value.trim();
+      if(!message)return;
+      chatSend.disabled=true;
+      try{
+        await apiPost('/api/me',{action:'chat_send',code:data.room.code,message});
+        chatInput.value='';
+        await refreshMafiaGame(data.room.code);
+      }catch(e){notify(e.message);chatSend.disabled=false}
+    };
+    chatSend.onclick=sendChat;
+    chatInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}});
+  }
   $('#refreshGame').onclick=()=>refreshMafiaGame(data.room.code);
   const terminateBtn=$('#terminateGame');
   if(terminateBtn) terminateBtn.onclick=async()=>{
