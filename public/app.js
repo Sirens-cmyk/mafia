@@ -305,12 +305,60 @@ $('#quickPlay').onclick=()=>roomForm('public');$$('[data-join]').forEach(b=>b.on
 loadPublicRooms();
 
 const roles={
- 'پدرخوانده':['♛','مافیا','رهبر گروه مافیاست. در شب هدف تیم را تعیین می‌کند و هویتش برای استعلام کارآگاه می‌تواند متفاوت نمایش داده شود.'],
- 'پزشک':['✚','شهروند','هر شب می‌تواند یک بازیکن را برای نجات انتخاب کند؛ محدودیت و تکرار نجات طبق سناریو تعیین می‌شود.'],
- 'کارآگاه':['⌕','شهروند','هر شب درباره هویت یک بازیکن تحقیق می‌کند و نتیجه محرمانه دریافت می‌کند.'],
- 'تک‌تیرانداز':['◎','شهروند','توانایی شلیک محدود دارد؛ زمان و شرط استفاده با قوانین سناریو مشخص می‌شود.']};
-$$('[data-role]').forEach(b=>b.onclick=()=>{const [icon,team,desc]=roles[b.dataset.role];openModal(`<span class="eyebrow">دفترچه نقش‌ها · ${team}</span><div class="role-detail"><div class="role-portrait">${icon}</div><div><h2>${b.dataset.role}</h2><p>${desc}</p></div></div><p>این کارت فعلاً معرفی نقش است؛ جزئیات محرمانه و توانایی‌ها در موتور بازی سمت سرور پیاده‌سازی خواهند شد.</p><button class="outline-btn modal-action" id="roleClose">بستن کارت</button>`);$('#roleClose').onclick=closeModal});
-$$('[data-view]').forEach(b=>b.onclick=()=>{const view=b.dataset.view;$$('.bottom-nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===view));if(view==='rooms')roomForm('public');else if(view==='roles')notify('دفترچه نقش‌ها را از کارت‌های صفحه خانه ببین.');else if(view==='ranking')notify('جدول رتبه‌بندی در مرحله بعد متصل می‌شود.');else if(view==='profile'){if(currentUser){openModal(`<span class="eyebrow">پروفایل بازیکن</span><h2>${escapeHtml(currentUser.full_name||'بازیکن')}</h2><p>${currentUser.username?'@'+escapeHtml(currentUser.username):'حساب تلگرام متصل است'}</p><p>موجودی: ${formatStars(currentWallet?.balance)} ستاره</p><button class="outline-btn modal-action" id="profileClose">بستن</button>`);$('#profileClose').onclick=closeModal}else notify('برای ورود، بازی را از ربات تلگرام باز کن')}else window.scrollTo({top:0,behavior:'smooth'})});
+ 'پدرخوانده':['♛','مافیا','رهبر گروه مافیاست. در شب تصمیم نهایی تیم را هماهنگ می‌کند و در برخی سناریوها استعلام متفاوتی دارد.'],
+ 'مافیای ساده':['♟','مافیا','عضو تیم مافیاست و در تصمیم شبانه برای حذف هدف مشارکت می‌کند.'],
+ 'دکتر لکتر':['✚','مافیا','در سناریوهای پیشرفته می‌تواند یکی از اعضای تیم مافیا را نجات دهد.'],
+ 'پزشک':['✚','شهروند','هر شب یک بازیکن را برای نجات انتخاب می‌کند؛ محدودیت نجات تابع سناریو است.'],
+ 'کارآگاه':['⌕','شهروند','هر شب هویت یک بازیکن را بررسی می‌کند و نتیجه محرمانه می‌گیرد.'],
+ 'تک‌تیرانداز':['◎','شهروند','یک شلیک محدود دارد؛ استفاده از گلوله باید با زمان‌بندی سناریو هماهنگ باشد.'],
+ 'جان‌سخت':['⬡','شهروند','در بعضی سناریوها در برابر نخستین حمله مقاومت می‌کند.'],
+ 'شهردار':['♜','شهروند','در سناریوهای دارای رأی ویژه، رأی او وزن بیشتری دارد.'],
+ 'روان‌شناس':['◉','شهروند','با بررسی رفتار یا نتیجه استعلام، به شناسایی تیم مافیا کمک می‌کند.'],
+ 'جاسوس':['⌘','مستقل','اطلاعات محدودی از تیم‌ها به دست می‌آورد و شرایط برد ویژه دارد.'],
+ 'جوکر':['☻','مستقل','با رأی‌گیری و فریب شهروندان می‌تواند شرط برد مستقل داشته باشد.'],
+ 'فدایی':['⚔','شهروند','در صورت حذف، ممکن است طبق سناریو یک بازیکن را همراه خود ببرد.']
+};
+function roleBook(){
+ const entries=Object.entries(roles);
+ openModal(`<div class="hub-page"><span class="eyebrow">راهنمای بازی · دانشنامه نقش‌ها</span><h2>دفترچه نقش‌ها</h2><p class="hub-sub">نقش‌ها بر اساس تیم و سبک بازی دسته‌بندی شده‌اند.</p><div class="hub-role-grid">${entries.map(([name,v])=>`<button class="hub-role-card" data-hub-role="${escapeHtml(name)}"><span>${v[0]}</span><b>${escapeHtml(name)}</b><small>${v[1]}</small></button>`).join('')}</div><p class="hub-note">توجه: این دفترچه راهنمای سناریوهاست؛ همه توانایی‌های نقش‌های پیشرفته هنوز به موتور بازی متصل نشده‌اند.</p></div>`);
+ $('[data-hub-role]').forEach(b=>b.onclick=()=>{const name=b.dataset.hubRole,[icon,team,desc]=roles[name];openModal(`<div class="hub-page"><span class="eyebrow">دانشنامه نقش · ${team}</span><div class="role-detail"><div class="role-portrait">${icon}</div><div><h2>${escapeHtml(name)}</h2><p>${escapeHtml(desc)}</p></div></div><button class="outline-btn modal-action" id="backRoles">بازگشت به دفترچه</button></div>`);$('#backRoles').onclick=roleBook});
+}
+async function hubRequest(action){return apiPost('/api/me',{action})}
+async function shopPage(){
+ if(!currentUser){notify('برای ورود به فروشگاه، مینی‌اپ را از ربات باز کن');return}
+ openModal('<div class="hub-page"><span class="eyebrow">BLACK MARKET · MAFIA PRO</span><h2>بازار سیاه</h2><p>در حال بارگذاری کالاها و موجودی…</p></div>');
+ try{
+  const d=await hubRequest('shop');
+  const cats={mask:'نقاب',outfit:'لباس',avatar_frame:'قاب آواتار',effect:'افکت پروفایل',nameplate:'پلاک نام'};
+  openModal(`<div class="hub-page"><div class="hub-heading"><div><span class="eyebrow">BLACK MARKET</span><h2>بازار سیاه</h2><p>ظاهر اختصاصی بساز؛ هیچ وسیله‌ای قدرت بازی را تغییر نمی‌دهد.</p></div><div class="hub-stars">✦ ${formatStars(currentWallet?.balance)} ★</div></div><div class="hub-tabs"><button class="selected" data-shop-tab="catalog">فروشگاه</button><button data-shop-tab="inventory">موجودی من (${d.inventory.length})</button></div><div id="shopContent"></div></div>`);
+  const render=(tab)=>{
+   const box=$('#shopContent'); if(!box)return;
+   if(tab==='catalog') box.innerHTML=(d.items||[]).map(x=>`<article class="hub-item"><div class="hub-item-art">${({mask:'◉',outfit:'♜',avatar_frame:'⬡',effect:'✦',nameplate:'♛'})[x.category]||'✦'}</div><div class="hub-item-info"><b>${escapeHtml(x.name)}</b><small>${cats[x.category]||'ویژه'} · ${escapeHtml(x.description||'آیتم تزئینی')}</small><strong>${formatStars(x.price_stars)} ★</strong></div><button class="hub-buy" data-buy="${x.id}">جزئیات خرید</button></article>`).join('')||'<p class="hub-empty">هنوز کالایی در فروشگاه ثبت نشده است.</p>';
+   else box.innerHTML=(d.inventory||[]).map(x=>{const item=x.shop_items||{};return `<article class="hub-item"><div class="hub-item-art">✦</div><div class="hub-item-info"><b>${escapeHtml(item.name||'آیتم')}</b><small>${cats[item.category]||'ویژه'}</small></div><button class="hub-buy" data-equip="${x.id}">${x.is_equipped?'فعال شده':'استفاده'}</button></article>`}).join('')||'<p class="hub-empty">هنوز وسیله‌ای نداری. از فروشگاه شروع کن.</p>';
+   $('[data-buy]',box).forEach(b=>b.onclick=()=>notify('برای خرید واقعی، اتصال فاکتور Stars و تأیید پرداخت سمت ربات باید تکمیل شود؛ هیچ مبلغی کسر نمی‌شود.'));
+   $('[data-equip]',box).forEach(b=>b.onclick=async()=>{b.disabled=true;try{await hubRequest('equip');await apiPost('/api/me',{action:'equip',inventory_id:b.dataset.equip});notify('وسیله فعال شد');shopPage()}catch(e){notify(e.message);b.disabled=false}});
+  };
+  render('catalog');$('[data-shop-tab]').forEach(b=>b.onclick=()=>{$('[data-shop-tab]').forEach(x=>x.classList.toggle('selected',x===b));render(b.dataset.shopTab)});
+ }catch(e){openModal(`<div class="hub-page"><h2>بازار سیاه</h2><p>${escapeHtml(e.message)}</p></div>`)}
+}
+async function rankingPage(){
+ openModal('<div class="hub-page"><span class="eyebrow">HALL OF FAME</span><h2>تالار برترین‌ها</h2><p>در حال دریافت رتبه‌بندی…</p></div>');
+ try{const d=await hubRequest('ranking');const rows=d.ranking||[];openModal(`<div class="hub-page"><span class="eyebrow">HALL OF FAME</span><h2>رتبه‌بندی بازیکنان</h2><p class="hub-sub">بر اساس امتیاز تجربه ثبت‌شده</p><div class="hub-ranking">${rows.map((u,i)=>`<div class="hub-rank-row"><b class="hub-rank-num">${i+1}</b><span class="hub-rank-avatar">${u.photo_url?`<img src="${escapeHtml(u.photo_url)}" alt="">`:'♟'}</span><span class="hub-rank-name"><b>${escapeHtml(u.full_name||'بازیکن')}</b><small>سطح ${Number(u.level||1)} · ${Number(u.wins||0)} برد از ${Number(u.games_played||0)} بازی</small></span><strong>${formatStars(u.xp)} XP</strong></div>`).join('')||'<p>هنوز امتیازی ثبت نشده است.</p>'}</div></div>`)}catch(e){openModal(`<div class="hub-page"><h2>رتبه‌بندی</h2><p>${escapeHtml(e.message)}</p></div>`)}
+}
+async function competitionsPage(){
+ openModal('<div class="hub-page"><span class="eyebrow">SEASON EVENTS</span><h2>مسابقات</h2><p>در حال بارگذاری…</p></div>');
+ try{const d=await hubRequest('competitions');openModal(`<div class="hub-page"><span class="eyebrow">SEASON EVENTS</span><h2>مسابقات و رویدادها</h2>${(d.competitions||[]).map(c=>`<article class="hub-event"><b>${escapeHtml(c.title)}</b><p>${escapeHtml(c.description||'رویداد رسمی مافیا پرو')}</p><small>شروع: ${new Date(c.starts_at).toLocaleString('fa-IR')} · پایان: ${new Date(c.ends_at).toLocaleString('fa-IR')}</small><strong>${escapeHtml(c.prize_description||'جوایز طبق قوانین رویداد')}</strong></article>`).join('')||'<p class="hub-empty">در حال حاضر مسابقه فعالی ثبت نشده است.</p>'}</div>`)}catch(e){openModal(`<div class="hub-page"><h2>مسابقات</h2><p>${escapeHtml(e.message)}</p></div>`)}
+}
+function playerProfilePage(){
+ if(!currentUser){notify('برای مشاهده پروفایل وارد تلگرام شو');return}
+ openModal(`<div class="hub-page"><span class="eyebrow">PLAYER IDENTITY</span><h2>${escapeHtml(currentUser.full_name||'بازیکن')}</h2><p>${currentUser.username?'@'+escapeHtml(currentUser.username):'حساب تلگرام متصل است'}</p><div class="hub-stat-grid"><div><b>${formatStars(currentUser.wins)}</b><small>برد</small></div><div><b>${formatStars(currentUser.games_played)}</b><small>بازی</small></div><div><b>${formatStars(currentUser.xp)}</b><small>XP</small></div><div><b>${formatStars(currentUser.level)}</b><small>سطح</small></div></div><div class="hub-event"><b>کیف پول</b><h2>${formatStars(currentWallet?.balance)} ★</h2><small>موجودی نمایشی حساب؛ تراکنش‌ها فقط پس از تأیید سرور ثبت می‌شوند.</small></div><button class="outline-btn modal-action" id="profileShop">رفتن به بازار سیاه</button></div>`);$('#profileShop').onclick=shopPage;
+}
+function gameMenu(){
+ openModal(`<div class="hub-page"><span class="eyebrow">MAFIA PRO · MENU</span><h2>منوی بازی</h2><div class="hub-menu-grid"><button data-menu="rooms">♟<b>اتاق‌ها</b><small>ساخت و ورود به بازی</small></button><button data-menu="roles">▤<b>دفترچه نقش‌ها</b><small>قوانین و توانایی‌ها</small></button><button data-menu="shop">✦<b>بازار سیاه</b><small>نقاب و آیتم‌های ظاهری</small></button><button data-menu="ranking">♛<b>رتبه‌بندی</b><small>تالار برترین‌ها</small></button><button data-menu="events">🏆<b>مسابقات</b><small>رویدادهای فصل</small></button><button data-menu="profile">◉<b>پروفایل</b><small>آمار و کیف پول</small></button></div><p class="hub-note">پشتیبانی، مأموریت‌ها، جایزه روزانه و پنل مدیریت در مراحل بعدی به همین منو اضافه می‌شوند.</p></div>`);
+ $('[data-menu]').forEach(b=>b.onclick=()=>{const x=b.dataset.menu;if(x==='rooms')roomForm('public');if(x==='roles')roleBook();if(x==='shop')shopPage();if(x==='ranking')rankingPage();if(x==='events')competitionsPage();if(x==='profile')playerProfilePage()});
+}
+$('[data-role]').forEach(b=>b.onclick=()=>{const [icon,team,desc]=roles[b.dataset.role];openModal(`<span class="eyebrow">دفترچه نقش‌ها · ${team}</span><div class="role-detail"><div class="role-portrait">${icon}</div><div><h2>${b.dataset.role}</h2><p>${desc}</p></div></div><button class="outline-btn modal-action" id="roleClose">بستن کارت</button>`);$('#roleClose').onclick=closeModal});
+$('[data-view]').forEach(b=>b.onclick=()=>{const view=b.dataset.view;$('.bottom-nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===view));if(view==='rooms')roomForm('public');else if(view==='roles')roleBook();else if(view==='ranking')rankingPage();else if(view==='profile')playerProfilePage();else window.scrollTo({top:0,behavior:'smooth'})});
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-$('#walletBtn').onclick=()=>notify(currentUser?`موجودی کیف پول: ${formatStars(currentWallet?.balance)} ستاره`:'برای مشاهده کیف پول وارد تلگرام شو');
-$('#menuBtn').onclick=()=>notify('منوی بازی در مرحله بعد تکمیل می‌شود');
+$('#walletBtn').onclick=playerProfilePage;
+$('#menuBtn').onclick=gameMenu;
