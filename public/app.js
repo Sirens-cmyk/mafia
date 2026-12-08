@@ -347,21 +347,27 @@ function roleBook(){
 }
 async function hubRequest(action){return apiPost('/api/me',{action})}
 async function shopPage(){
- if(!currentUser){notify('برای ورود به فروشگاه، مینی‌اپ را از ربات باز کن');return}
- openModal('<div class="hub-page"><span class="eyebrow">BLACK MARKET · MAFIA PRO</span><h2>بازار سیاه</h2><p>در حال بارگذاری کالاها و موجودی…</p></div>');
+ openModal('<div class="hub-page"><span class="eyebrow">BLACK MARKET · MAFIA PRO</span><h2>بازار سیاه</h2><p>در حال بارگذاری کالاها…</p></div>');
  try{
-  const d=await hubRequest('shop');
+  const publicResponse=await fetch('/api/shop?ts='+Date.now(),{cache:'no-store'});
+  const publicData=await publicResponse.json().catch(()=>({}));
+  if(!publicResponse.ok||!publicData.ok)throw new Error(publicData.error||'دریافت فروشگاه ناموفق بود');
+  let d={items:publicData.items||[],inventory:[]};
+  if(currentUser){
+    try{d=await hubRequest('shop')}catch(e){throw e}
+  }
   const cats={mask:'نقاب',outfit:'لباس',avatar_frame:'قاب آواتار',effect:'افکت پروفایل',nameplate:'پلاک نام'};
-  openModal(`<div class="hub-page"><div class="hub-heading"><div><span class="eyebrow">BLACK MARKET</span><h2>بازار سیاه</h2><p>ظاهر اختصاصی بساز؛ هیچ وسیله‌ای قدرت بازی را تغییر نمی‌دهد.</p></div><div class="hub-stars">✦ ${formatStars(currentWallet?.balance)} ★</div></div><div class="hub-tabs"><button class="selected" data-shop-tab="catalog">فروشگاه</button><button data-shop-tab="inventory">موجودی من (${d.inventory.length})</button></div><div id="shopContent"></div></div>`);
+  openModal(`<div class="hub-page"><div class="hub-heading"><div><span class="eyebrow">BLACK MARKET</span><h2>بازار سیاه</h2><p>ظاهر اختصاصی بساز؛ هیچ وسیله‌ای قدرت بازی را تغییر نمی‌دهد.</p></div><div class="hub-stars">✦ ${formatStars(currentWallet?.balance)} ★</div></div><div class="hub-tabs"><button class="selected" data-shop-tab="catalog">فروشگاه</button>${currentUser?`<button data-shop-tab="inventory">موجودی من (${(d.inventory||[]).length})</button>`:''}</div><div id="shopContent"></div>${currentUser?'':'<p class="hub-note">برای مشاهده موجودی و استفاده از آیتم‌ها، مینی‌اپ را از داخل ربات تلگرام باز کن. فعلاً می‌توانی کاتالوگ را بدون ورود ببینی.</p>'}</div>`);
   const render=(tab)=>{
    const box=$('#shopContent'); if(!box)return;
-   if(tab==='catalog') box.innerHTML=(d.items||[]).map(x=>`<article class="hub-item"><div class="hub-item-art">${({mask:'◉',outfit:'♜',avatar_frame:'⬡',effect:'✦',nameplate:'♛'})[x.category]||'✦'}</div><div class="hub-item-info"><b>${escapeHtml(x.name)}</b><small>${cats[x.category]||'ویژه'} · ${escapeHtml(x.description||'آیتم تزئینی')}</small><strong>${formatStars(x.price_stars)} ★</strong></div><button class="hub-buy" data-buy="${x.id}">جزئیات خرید</button></article>`).join('')||'<p class="hub-empty">هنوز کالایی در فروشگاه ثبت نشده است.</p>';
-   else box.innerHTML=(d.inventory||[]).map(x=>{const item=x.shop_items||{};return `<article class="hub-item"><div class="hub-item-art">✦</div><div class="hub-item-info"><b>${escapeHtml(item.name||'آیتم')}</b><small>${cats[item.category]||'ویژه'}</small></div><button class="hub-buy" data-equip="${x.id}">${x.is_equipped?'فعال شده':'استفاده'}</button></article>`}).join('')||'<p class="hub-empty">هنوز وسیله‌ای نداری. از فروشگاه شروع کن.</p>';
-   $$('[data-buy]',box).forEach(b=>b.onclick=()=>notify('برای خرید واقعی، اتصال فاکتور Stars و تأیید پرداخت سمت ربات باید تکمیل شود؛ هیچ مبلغی کسر نمی‌شود.'));
+   if(tab==='catalog') box.innerHTML=(d.items||[]).map(x=>`<article class="hub-item"><div class="hub-item-art">${x.image_url?`<img src="${escapeHtml(x.image_url)}" alt="">`:({mask:'◉',outfit:'♜',avatar_frame:'⬡',effect:'✦',nameplate:'♛'})[x.category]||'✦'}</div><div class="hub-item-info"><b>${escapeHtml(x.name)}</b><small>${cats[x.category]||'ویژه'} · ${escapeHtml(x.description||'آیتم تزئینی')}</small><strong>${formatStars(x.price_stars)} ★</strong></div><button class="hub-buy" data-buy="${escapeHtml(x.id)}">${currentUser?'جزئیات خرید':'ورود برای خرید'}</button></article>`).join('')||'<p class="hub-empty">هنوز کالایی در فروشگاه ثبت نشده است.</p>';
+   else box.innerHTML=(d.inventory||[]).map(x=>{const item=x.shop_items||{};return `<article class="hub-item"><div class="hub-item-art">✦</div><div class="hub-item-info"><b>${escapeHtml(item.name||'آیتم')}</b><small>${cats[item.category]||'ویژه'}</small></div><button class="hub-buy" data-equip="${escapeHtml(x.id)}">${x.is_equipped?'فعال شده':'استفاده'}</button></article>`}).join('')||'<p class="hub-empty">هنوز وسیله‌ای نداری. از فروشگاه شروع کن.</p>';
+   $$('[data-buy]',box).forEach(b=>b.onclick=()=>notify(currentUser?'خرید Stars هنوز به پرداخت امن ربات متصل نشده؛ مبلغی کسر نمی‌شود.':'برای خرید، مینی‌اپ را از ربات تلگرام باز کن.'));
    $$('[data-equip]',box).forEach(b=>b.onclick=async()=>{b.disabled=true;try{await apiPost('/api/me',{action:'equip',inventory_id:b.dataset.equip});notify('وسیله فعال شد');shopPage()}catch(e){notify(e.message);b.disabled=false}});
   };
-  render('catalog');$$('[data-shop-tab]').forEach(b=>b.onclick=()=>{$$('[data-shop-tab]').forEach(x=>x.classList.toggle('selected',x===b));render(b.dataset.shopTab)});
- }catch(e){openModal(`<div class="hub-page"><h2>بازار سیاه</h2><p>${escapeHtml(e.message)}</p></div>`)}
+  render('catalog');
+  $$('[data-shop-tab]').forEach(b=>b.onclick=()=>{$$('[data-shop-tab]').forEach(x=>x.classList.toggle('selected',x===b));render(b.dataset.shopTab)});
+ }catch(e){openModal(`<div class="hub-page"><h2>بازار سیاه</h2><p>${escapeHtml(e.message)}</p><button class="outline-btn modal-action" id="retryShop">تلاش دوباره</button></div>`);$('#retryShop').onclick=shopPage}
 }
 async function rankingPage(){
  openModal('<div class="hub-page"><span class="eyebrow">HALL OF FAME</span><h2>تالار برترین‌ها</h2><p>در حال دریافت رتبه‌بندی…</p></div>');
