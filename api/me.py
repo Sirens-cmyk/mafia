@@ -8,6 +8,18 @@ class handler(Handler):
             mode = str(body.get('action') or 'profile')
             uid = str(user['id'])
 
+            if mode == 'chat_send':
+                code = str(body.get('code') or '').strip().upper()
+                message = str(body.get('message') or '')
+                if not code or len(code) > 12:
+                    raise ApiError(400, 'کد اتاق معتبر نیست')
+                result = sb_request('rpc/send_mafia_chat', 'POST', {
+                    'p_user_id': user['id'], 'p_code': code, 'p_message': message
+                })
+                if not result:
+                    raise ApiError(400, 'ارسال پیام انجام نشد')
+                return {'ok': True, 'event': result}
+
             if mode == 'shop':
                 items = sb_request("shop_items?select=id,name,description,category,image_url,price_stars&is_active=eq.true&order=price_stars.asc") or []
                 inventory = sb_request("user_inventory?select=id,item_id,is_equipped,purchased_at,shop_items(id,name,description,category,image_url,price_stars)&user_id=eq." + uid) or []
