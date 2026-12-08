@@ -208,6 +208,11 @@ function showGameScreen(data){
     const text=$('#phaseClockText'), arc=$('#phaseClockArc'); if(!text||!arc)return;
     const end=Date.parse(data.game?.phase_ends_at||'');
     if(!Number.isFinite(end)){text.textContent=phase==='finished'?'تمام':'--:--';arc.style.strokeDashoffset='0';return}
+    if(phase==='finished'){
+      text.textContent='پایان';
+      arc.style.strokeDashoffset='270';
+      return;
+    }
     const remaining=Math.max(0,Math.ceil((end-(Date.now()+mafiaServerClockOffsetMs))/1000));
     const total=phase==='day'?45:phase==='voting'?45:phase==='night'?75:30;
     text.textContent=`${String(Math.floor(remaining/60)).padStart(2,'0')}:${String(remaining%60).padStart(2,'0')}`;
@@ -258,9 +263,13 @@ async function refreshMafiaGame(code){
       const serverMs=Date.parse(current.server_now);
       if(Number.isFinite(serverMs)) mafiaServerClockOffsetMs=serverMs-(requestStartedAt+Date.now())/2;
     }
+    // Bot turns remain host-controlled, but any authenticated room member can
+    // request a deadline transition; the database RPC serializes and validates it.
     if(current.room?.is_host){
       try{await apiPost('/api/bot_turn',{code})}catch(e){/* no bots or no eligible bot action */}
-      try{await apiPost('/api/advance_game',{code})}catch(e){notify(e.message)}
+    }
+    if(current.game?.phase!=='finished'){
+      try{await apiPost('/api/advance_game',{code})}catch(e){/* phase is not due yet */}
     }
     const freshStartedAt=Date.now();
     const fresh=await apiPost('/api/game_state',{code});
