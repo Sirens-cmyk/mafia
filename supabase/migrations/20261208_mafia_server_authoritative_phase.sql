@@ -23,7 +23,7 @@ BEGIN
   SELECT * INTO v_room FROM public.rooms
    WHERE code=upper(trim(p_code)) FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'اتاق پیدا نشد'; END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.room_players WHERE room_id=v_room.id AND user_id=p_user_id AND status='joined') THEN RAISE EXCEPTION 'شما عضو فعال این اتاق نیستید'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.room_players WHERE room_id=v_room.id AND user_id=p_user_id AND status<>'left') THEN RAISE EXCEPTION 'شما عضو فعال این اتاق نیستید'; END IF;
   IF v_room.capacity<>6 OR v_room.entry_fee<>0 THEN RAISE EXCEPTION 'این موتور فقط برای اتاق رایگان ۶ نفره است'; END IF;
   SELECT * INTO v_game FROM public.mafia_game_state
    WHERE room_id=v_room.id FOR UPDATE;
