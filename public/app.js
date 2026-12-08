@@ -69,6 +69,34 @@ async function refreshRoomLobby(code){
   try{const data=await apiPost('/api/room_state',{code});showRoomLobby(data.room,data.players||[])}
   catch(e){notify(e.message||'دریافت وضعیت لابی ناموفق بود')}
 }
+
+let roomLobbyPollTimer=null;
+let roomLobbyPolling=false;
+function stopRoomLobbyPolling(){
+  if(roomLobbyPollTimer){clearTimeout(roomLobbyPollTimer);roomLobbyPollTimer=null}
+}
+function scheduleRoomLobbyPolling(code){
+  stopRoomLobbyPolling();
+  roomLobbyPollTimer=setTimeout(async()=>{
+    if(!modal.classList.contains('show')||roomLobbyPolling)return;
+    roomLobbyPolling=true;
+    try{
+      // Every participant independently checks whether the host has started the game.
+      try{
+        const game=await apiPost('/api/game_state',{code});
+        if(game?.game?.phase && game?.me?.role){
+          stopRoomLobbyPolling();
+          showGameScreen(game);
+          return;
+        }
+      }catch(_){/* Game has not started yet; keep the lobby alive. */}
+      const state=await apiPost('/api/room_state',{code});
+      if(state?.room)showRoomLobby(state.room,state.players||[]);
+    }catch(_){/* A transient network error must not close the room. */}
+    finally{roomLobbyPolling=false}
+    if(modal.classList.contains('show'))scheduleRoomLobbyPolling(code);
+  },2000);
+}
 function avatarMarkup(player, size=''){
   const photo=player?.photo_url||player?.avatar_url||'';
   const name=player?.full_name||'بازیکن';
@@ -126,6 +154,7 @@ function showRoomLobby(room,players=[]){
   $('#toggleReady').onclick=async()=>{const btn=$('#toggleReady');btn.disabled=true;btn.classList.add('is-loading');try{const data=await apiPost('/api/room_ready',{code:room.code,ready:!myPlayer?.ready});showRoomLobby(data.room,data.players||[])}catch(e){notify(e.message);btn.disabled=false;btn.classList.remove('is-loading')}};
   const startBtn=$('#startGame');
   if(startBtn)startBtn.onclick=async()=>{startBtn.disabled=true;startBtn.classList.add('is-loading');startBtn.textContent='در حال شروع بازی…';try{const data=await apiPost('/api/start_game',{code:room.code});showGameScreen(data)}catch(e){notify(e.message);startBtn.disabled=false;startBtn.classList.remove('is-loading');startBtn.textContent='شروع بازی و تقسیم نقش‌ها'}};
+  scheduleRoomLobbyPolling(room.code);
 }
 
 let mafiaPollTimer=null;
@@ -133,9 +162,10 @@ let mafiaClockTimer=null;
 let mafiaServerClockOffsetMs=0;
 let mafiaRefreshing=false;
 function showGameScreen(data){
+  stopRoomLobbyPolling();
   const roleNames={godfather:'پدرخوانده',mafia:'مافیا',doctor:'پزشک',detective:'کارآگاه',sniper:'تک‌تیرانداز',citizen:'شهروند'};
   const roleIcons={godfather:'♛',mafia:'♠',doctor:'✚',detective:'⌕',sniper:'◎',citizen:'⚑'};
-  const role=data.me?.role||'citizen', team=data.me?.team==='mafia'?'مافیا':'شهروند';
+  const role=data.me?.role||null, team=data.me?.team==='mafia'?'مافیا':data.me?.team==='town'?'شهروند':'در حال دریافت اطلاعات';
   const rawPhase=data.game?.phase||'night';
   const phase=rawPhase==='ended'?'finished':rawPhase;
   const phaseNames={role_reveal:'معرفی نقش',night:'شب',day:'گفت‌وگو و تحلیل روز',voting:'رأی‌گیری',ended:'پایان بازی',finished:'پایان بازی'};
@@ -162,7 +192,7 @@ function showGameScreen(data){
     <div class="game-phase-heading"><div><span class="eyebrow">دور ${Number(data.game?.round_number||1)} · مرحله بازی</span><h2>${phaseNames[phase]||phase}</h2></div><div class="phase-clock" id="phaseClock" role="timer" aria-label="زمان باقی‌مانده"><svg viewBox="0 0 100 100"><circle class="clock-track" cx="50" cy="50" r="43"></circle><circle class="clock-progress" id="phaseClockArc" cx="50" cy="50" r="43"></circle></svg><strong id="phaseClockText">--:--</strong></div></div>
     <div class="immersive-table game-board" data-skin="${savedSkin}"><div class="table-ornament"></div><div class="table-center"><span class="table-center-mark">${phaseIcon[phase]||'♠'}</span><b>${skinNames[savedSkin]}</b><strong>${phaseNames[phase]||phase}</strong><small>دور ${Number(data.game?.round_number||1)}</small></div><div class="seat-orbit game-seat-orbit">${gameSeats}</div></div>
     <div class="skin-picker-block"><div class="skin-picker-title"><b>پوسته میز</b><small>ظاهر دلخواهت را انتخاب کن</small></div><div class="skin-picker">${Object.entries(skinNames).map(([key,label])=>`<button type="button" class="skin-choice ${savedSkin===key?'selected':''}" data-table-skin="${key}" ${data.room?.is_host?"":"disabled"}><span class="skin-swatch ${key}-swatch">${key==='classic'?'♛':key==='modern'?'✦':'⌕'}</span><b>${label}</b></button>`).join('')}</div></div>
-    <div class="secret-role-card"><div class="role-emblem">${roleIcons[role]||'♟'}</div><div><small>نقش محرمانه تو · ${team}</small><h2>${roleNames[role]||'شهروند'}</h2><p>${escapeHtml(status)}</p></div><span class="secret-lock">◈</span></div>
+    <div class="secret-role-card"><div class="role-emblem">${roleIcons[role]||'♟'}</div><div><small>نقش محرمانه تو · ${team}</small><h2>${roleNames[role]||(role?'نقش ناشناخته':'در حال دریافت نقش')}</h2><p>${escapeHtml(status)}</p></div><span class="secret-lock">◈</span></div>
     ${mafiaInfo}${actionButtons}
     <section class="game-info-panel"><div class="lobby-section-title"><b>بازیکنان</b><small>${alivePlayers.length} زنده از ${(data.players||[]).length}</small></div>${roster}</section>
     <section class="game-info-panel"><div class="lobby-section-title"><b>گزارش اتفاقات</b><small>آخرین رویدادها</small></div><div class="event-feed">${eventHtml||'<p>هنوز گزارشی ثبت نشده است.</p>'}</div></section>
