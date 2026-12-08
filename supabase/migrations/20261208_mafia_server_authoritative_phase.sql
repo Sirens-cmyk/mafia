@@ -1,0 +1,2 @@
+-- Server-authoritative phase advancement: any active room participant can request it after deadline.
+-- Row locks serialize concurrent requests; the database deadline remains authoritative.
