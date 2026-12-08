@@ -112,3 +112,41 @@ button:disabled{cursor:not-allowed;filter:grayscale(.25);}
 .immersive-table[data-skin="detective"]:before{border-color:#d39a70aa;box-shadow:0 0 0 4px #c58c5e20,0 0 34px #a65f3b66,inset 0 0 30px #0009}
 .game-experience[data-skin="modern"] .secret-role-card{border-color:#53cde577;background:linear-gradient(120deg,#102a3b,#0c1625)}
 .game-experience[data-skin="detective"] .secret-role-card{border-color:#c58c5e77;background:linear-gradient(120deg,#30211f,#101722)}
+
+/* Mafia Pro feature hub pages */
+.hub-page{color:#f4eee1;padding:8px 2px 18px}
+.hub-page h2{font-size:25px;margin:8px 0 10px;color:#f6e6bf}
+.hub-sub,.hub-page>p{color:#9ba8b9;font-size:13px;line-height:1.8}
+.hub-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hub-stars{white-space:nowrap;border:1px solid #b88d4c66;background:#241c17;padding:9px 12px;border-radius:13px;color:#f5d48c;font-weight:800}
+.hub-tabs{display:flex;gap:8px;margin:18px 0 14px}
+.hub-tabs button{flex:1;background:#111a29;border:1px solid #28364b;color:#aeb9c8;border-radius:12px;padding:12px;font:inherit}
+.hub-tabs button.selected{border-color:#d3b16d;color:#f8dda1;background:#30271c}
+.hub-item{display:flex;align-items:center;gap:11px;padding:12px;margin:9px 0;border:1px solid #29364a;border-radius:16px;background:linear-gradient(120deg,#111a29,#151b27)}
+.hub-item-art{width:54px;height:54px;flex:0 0 54px;display:grid;place-items:center;border-radius:14px;background:radial-gradient(circle,#72502b,#172234);font-size:25px;color:#f4d18c}
+.hub-item-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.hub-item-info b{font-size:14px}.hub-item-info small{font-size:11px;color:#9ca9ba}.hub-item-info strong{font-size:12px;color:#f2cf8c}
+.hub-buy{border:1px solid #a9844c;background:#2b241c;color:#f5d99e;border-radius:10px;padding:9px 10px;font:inherit;font-size:11px;white-space:nowrap}
+.hub-buy:disabled{opacity:.5}
+.hub-empty,.hub-note{padding:13px;border-radius:12px;background:#111a27;color:#9eabba;font-size:12px;line-height:1.8}
+.hub-note{margin-top:14px;border-right:2px solid #b58d51}
+.hub-role-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}
+.hub-role-card{border:1px solid #2a394e;border-radius:14px;background:linear-gradient(145deg,#192438,#0d1420);color:#eee2c8;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:5px;font:inherit}
+.hub-role-card span{font-size:25px;color:#e2c17f}.hub-role-card b{font-size:12px}.hub-role-card small{font-size:10px;color:#a7b2c1}
+.hub-ranking{display:flex;flex-direction:column;gap:8px;margin-top:15px}
+.hub-rank-row{display:flex;align-items:center;gap:10px;background:#121b29;border:1px solid #26364a;padding:10px;border-radius:14px}
+.hub-rank-num{width:25px;text-align:center;color:#e2c17f}
+.hub-rank-avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#263247;overflow:hidden}
+.hub-rank-avatar img{width:100%;height:100%;object-fit:cover}
+.hub-rank-name{flex:1;display:flex;flex-direction:column;gap:3px}.hub-rank-name b{font-size:12px}.hub-rank-name small{font-size:10px;color:#9ba8b9}
+.hub-rank-row>strong{font-size:11px;color:#f1d08f}
+.hub-event{padding:14px;margin:10px 0;border:1px solid #344057;border-radius:15px;background:linear-gradient(130deg,#1a2434,#171c27)}
+.hub-event p,.hub-event small{display:block;color:#aab5c3;font-size:12px;line-height:1.8}
+.hub-event strong{display:block;color:#e9c987;margin-top:8px;font-size:12px}
+.hub-stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin:16px 0}
+.hub-stat-grid>div{padding:14px;border:1px solid #2c3a4d;background:#131d2b;border-radius:14px;display:flex;flex-direction:column;gap:5px}
+.hub-stat-grid b{font-size:22px;color:#e9cb8d}.hub-stat-grid small{font-size:11px;color:#9caabd}
+.hub-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:16px}
+.hub-menu-grid button{display:flex;flex-direction:column;align-items:flex-start;gap:7px;text-align:right;border:1px solid #2c3a50;background:linear-gradient(145deg,#1b2638,#111824);color:#e9d6ae;border-radius:15px;padding:15px;font-size:21px}
+.hub-menu-grid b{font-size:13px}.hub-menu-grid small{font-size:10px;color:#9eabba}
+@media(max-width:380px){.hub-role-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hub-item{gap:7px;padding:9px}.hub-item-art{width:44px;height:44px;flex-basis:44px}}
