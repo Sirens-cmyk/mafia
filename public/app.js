@@ -57,7 +57,10 @@ async function loadPublicRooms(){
     if(!rooms.length){list.innerHTML='<div class="panel" style="padding:18px;text-align:center;color:#9aa8bc">فعلاً اتاق عمومیِ در انتظار وجود ندارد. اولین میز ۶ نفره را بساز.</div>';return}
     list.innerHTML=rooms.map(r=>`<article class="room-card"><div class="room-art art-one"><span>♛</span></div><div class="room-info"><div class="room-title">${escapeHtml(r.settings?.name||'میز مافیا')} <span class="live-dot">● منتظر</span></div><small>کلاسیک · ${r.visibility==='private'?'خصوصی':'عمومی'}</small><div class="room-meta"><span>👥 ${Number(r.player_count||0)} / ${Number(r.capacity)}</span><span>✦ ${Number(r.entry_fee)===0?'رایگان':'ورودی '+formatStars(r.entry_fee)}</span></div></div><button class="join-btn" data-room-code="${escapeHtml(r.code)}">ورود</button></article>`).join('');
     $$('[data-room-code]',list).forEach(b=>b.onclick=()=>joinRoom(b.dataset.roomCode));
-  }catch(e){notify('دریافت اتاق‌ها ناموفق بود')}
+  }catch(e){
+    list.innerHTML='<div class="panel" style="padding:18px;text-align:center;color:#9aa8bc">دریافت اتاق‌ها ناموفق بود. اتصال را بررسی کن و دوباره تلاش کن.<button class="outline-btn" type="button" id="retryRooms" style="margin-top:12px">تلاش دوباره</button></div>';
+    $('#retryRooms')?.addEventListener('click',loadPublicRooms);
+  }
 }
 async function joinRoom(code){
   try{
@@ -122,7 +125,7 @@ function showRoomLobby(room,players=[]){
   const canStart=!!myPlayer?.is_host&&players.length===capacity&&readyCount===capacity;
   openModal(`<div class="room-experience" data-skin="${skin}">
     <div class="experience-topline"><span class="live-pill"><i></i> لابی زنده</span><span class="room-code-chip">${escapeHtml(room.code||'')}</span></div>
-    <div class="experience-heading"><div><span class="eyebrow">MAFIA PRO · PRIVATE TABLE</span><h2>${escapeHtml(room.name||'میز مافیا')}</h2><p>${room.visibility==='private'?'اتاق خصوصی':'اتاق عمومی'} · ${capacity} صندلی · ${Number(room.entry_fee||0)===0?'رایگان':'رقابتی'}</p></div><div class="lobby-count"><b>${players.length}<small>/${capacity}</small></b><span>بازیکن</span></div></div>
+    <div class="experience-heading"><div><span class="eyebrow">MAFIA PRO · PRIVATE TABLE</span><h2>${escapeHtml(room.settings?.name||room.name||'میز مافیا')}</h2><p>${room.visibility==='private'?'اتاق خصوصی':'اتاق عمومی'} · ${capacity} صندلی · ${Number(room.entry_fee||0)===0?'رایگان':'رقابتی'}</p></div><div class="lobby-count"><b>${players.length}<small>/${capacity}</small></b><span>بازیکن</span></div></div>
     <div class="skin-picker-block"><div class="skin-picker-title"><b>فضای اتاق</b><small>پوسته دلخواهت را انتخاب کن</small></div><div class="skin-picker">
       <button type="button" class="skin-choice ${skin==='classic'?'selected':''}" data-lobby-skin="classic" ${myPlayer?.is_host?"":"disabled"}><span class="skin-swatch classic-swatch">♛</span><b>کلاسیک</b></button>
       <button type="button" class="skin-choice ${skin==='modern'?'selected':''}" data-lobby-skin="modern" ${myPlayer?.is_host?"":"disabled"}><span class="skin-swatch modern-swatch">✦</span><b>مدرن</b></button>
@@ -301,7 +304,7 @@ function roomForm(kind='public'){
  $('#joinByCode').onclick=()=>{const code=$('#roomCodeInput').value.trim().toUpperCase();if(!code){notify('کد اتاق را وارد کن');return}joinRoom(code)};
 }
 $$('[data-action="public"]').forEach(b=>b.onclick=()=>roomForm('public'));$$('[data-action="private"]').forEach(b=>b.onclick=()=>roomForm('private'));
-$('#quickPlay').onclick=()=>roomForm('public');$$('[data-join]').forEach(b=>b.onclick=()=>roomForm('public'));
+$('#quickPlay').onclick=()=>roomForm('public');
 loadPublicRooms();
 
 const roles={
