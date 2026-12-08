@@ -3,6 +3,12 @@ from _common import Handler, authenticated_user, sb_request, ApiError
 class handler(Handler):
     def do_GET(self):
         def action():
+            if 'catalog=1' in self.path:
+                items = sb_request(
+                    "shop_items?select=id,name,description,category,image_url,price_stars"
+                    "&is_active=eq.true&order=price_stars.asc"
+                ) or []
+                return {'ok': True, 'items': items}
             # Lazy cleanup: never let cleanup failure block the public room list.
             try:
                 sb_request("rpc/cleanup_stale_mafia_rooms", "POST", {"p_inactive_hours": 24})
