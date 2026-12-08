@@ -1,3 +1,4 @@
+import re
 from _common import Handler, authenticated_user, sb_request, ApiError
 
 class handler(Handler):
@@ -6,7 +7,7 @@ class handler(Handler):
             body = self.json_body()
             user = authenticated_user(body)
             code = str(body.get('code') or '').strip().upper()
-            if not code or len(code) > 12:
+            if not re.fullmatch(r"[A-Z0-9]{4,12}", code):
                 raise ApiError(400, 'کد اتاق معتبر نیست')
             result = sb_request('rpc/get_room_state', 'POST',
                                 {'p_user_id': user['id'], 'p_code': code})
