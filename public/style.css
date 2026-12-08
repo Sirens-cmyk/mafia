@@ -78,3 +78,10 @@ button:disabled{cursor:not-allowed;filter:grayscale(.25);}
 @keyframes seatEnter{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:390px){.immersive-table{height:290px}.lobby-seat{min-height:98px;max-width:98px}.lobby-seat .player-avatar{width:35px;height:35px}.game-board{height:310px}.game-seat{min-height:90px;max-width:96px}.experience-heading h2{font-size:20px}.modal{padding:13px 10px 17px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+/* Clear visual separation between selectable table themes. */
+.immersive-table[data-skin="classic"]{background:radial-gradient(ellipse at 50% 48%,#4b755b 0%,#1c3b31 38%,#0a1720 76%),repeating-linear-gradient(45deg,#ffffff08 0 2px,transparent 2px 8px);border-color:#e2b66eaa;box-shadow:inset 0 0 65px #020806dd,0 0 0 3px #c69a4c22,0 14px 34px #0009}
+.immersive-table[data-skin="modern"]{background:radial-gradient(ellipse at 50% 45%,#167a91 0%,#12394e 38%,#071522 78%),linear-gradient(135deg,#123b58,#08121f);border-color:#63e4f0;box-shadow:inset 0 0 70px #020b16dd,0 0 0 3px #35c9e533,0 14px 34px #0009}
+.immersive-table[data-skin="modern"]:before{border:7px solid #45d7e8aa;box-shadow:0 0 0 5px #37cce833,0 0 45px #22c8e866,inset 0 0 35px #00121b}
+.immersive-table[data-skin="detective"]{background:radial-gradient(ellipse at 50% 45%,#75503b 0%,#392820 39%,#11141a 78%),repeating-linear-gradient(0deg,#d6a16b0a 0 1px,transparent 1px 5px);border-color:#d49a6a;box-shadow:inset 0 0 70px #080403dd,0 0 0 3px #b8794a33,0 14px 34px #0009}
+.immersive-table[data-skin="detective"]:before{border:7px solid #c88a5caa;box-shadow:0 0 0 5px #c88a5c33,0 0 45px #b36b4380,inset 0 0 35px #1b0c08}
