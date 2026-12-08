@@ -349,7 +349,7 @@ async function hubRequest(action){return apiPost('/api/me',{action})}
 async function shopPage(){
  openModal('<div class="hub-page"><span class="eyebrow">BLACK MARKET · MAFIA PRO</span><h2>بازار سیاه</h2><p>در حال بارگذاری کالاها…</p></div>');
  try{
-  const publicResponse=await fetch('/api/shop?ts='+Date.now(),{cache:'no-store'});
+  const publicResponse=await fetch('/api/rooms?catalog=1&ts='+Date.now(),{cache:'no-store'});
   const publicData=await publicResponse.json().catch(()=>({}));
   if(!publicResponse.ok||!publicData.ok)throw new Error(publicData.error||'دریافت فروشگاه ناموفق بود');
   let d={items:publicData.items||[],inventory:[]};
