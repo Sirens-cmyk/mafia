@@ -389,4 +389,5 @@ $$('[data-role]').forEach(b=>b.onclick=()=>{const [icon,team,desc]=roles[b.datas
 $$('[data-view]').forEach(b=>b.onclick=()=>{const view=b.dataset.view;$$('.bottom-nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===view));if(view==='rooms')roomForm('public');else if(view==='roles')roleBook();else if(view==='ranking')rankingPage();else if(view==='profile')playerProfilePage();else window.scrollTo({top:0,behavior:'smooth'})});
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 $('#walletBtn').onclick=playerProfilePage;
+$('#homeShop')?.addEventListener('click',shopPage);
 $('#menuBtn').onclick=gameMenu;
