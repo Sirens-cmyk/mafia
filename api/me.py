@@ -1,4 +1,5 @@
-import os, re, base64, uuid, urllib.request, urllib.error\nfrom _common import Handler, authenticated_user, authenticated_telegram_user, is_admin_telegram, sb_request, ApiError, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, require_env
+import os, re, base64, uuid, urllib.request, urllib.error
+from _common import Handler, authenticated_user, authenticated_telegram_user, is_admin_telegram, sb_request, ApiError, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, require_env
 
 
 SHOP_CATEGORIES = {'mask', 'outfit', 'avatar_frame', 'effect', 'nameplate'}
