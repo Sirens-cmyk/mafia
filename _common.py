@@ -119,6 +119,14 @@ def get_or_create_user(tg_user):
     sb_request('wallets?on_conflict=user_id', 'POST', [{'user_id': user['id']}], 'resolution=ignore-duplicates,return=minimal')
     return user
 
+def is_admin_telegram(tg_id):
+    # Authorization is based only on verified Telegram numeric IDs, never usernames or client flags.
+    allowed = {x.strip() for x in os.environ.get('MAFIA_ADMIN_TG_IDS', '').split(',') if x.strip()}
+    return str(tg_id) in allowed
+
+def authenticated_telegram_user(body):
+    return verify_init_data(body.get('initData'))
+
 def authenticated_user(body):
     tg = verify_init_data(body.get('initData'))
     return get_or_create_user(tg)
