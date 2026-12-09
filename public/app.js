@@ -352,19 +352,49 @@ async function shopPage(){
   const publicResponse=await fetch('/api/rooms?catalog=1&ts='+Date.now(),{cache:'no-store'});
   const publicData=await publicResponse.json().catch(()=>({}));
   if(!publicResponse.ok||!publicData.ok)throw new Error(publicData.error||'دریافت فروشگاه ناموفق بود');
-  let d={items:publicData.items||[],inventory:[]};
+  let d={items:publicData.items||[],inventory:[]}, adminData=null;
   if(currentUser){
-    try{d=await hubRequest('shop')}catch(e){throw e}
+    d=await hubRequest('shop');
+    try{adminData=await apiPost('/api/admin',{action:'list'})}catch(_){adminData=null}
   }
   const cats={mask:'نقاب',outfit:'لباس',avatar_frame:'قاب آواتار',effect:'افکت پروفایل',nameplate:'پلاک نام'};
-  openModal(`<div class="hub-page"><div class="hub-heading"><div><span class="eyebrow">BLACK MARKET</span><h2>بازار سیاه</h2><p>ظاهر اختصاصی بساز؛ هیچ وسیله‌ای قدرت بازی را تغییر نمی‌دهد.</p></div><div class="hub-stars">✦ ${formatStars(currentWallet?.balance)} ★</div></div><div class="hub-tabs"><button class="selected" data-shop-tab="catalog">فروشگاه</button>${currentUser?`<button data-shop-tab="inventory">موجودی من (${(d.inventory||[]).length})</button>`:''}</div><div id="shopContent"></div>${currentUser?'':'<p class="hub-note">برای مشاهده موجودی و استفاده از آیتم‌ها، مینی‌اپ را از داخل ربات تلگرام باز کن. فعلاً می‌توانی کاتالوگ را بدون ورود ببینی.</p>'}</div>`);
-  const render=(tab)=>{
-   const box=$('#shopContent'); if(!box)return;
-   if(tab==='catalog') box.innerHTML=(d.items||[]).map(x=>`<article class="hub-item"><div class="hub-item-art">${x.image_url?`<img src="${escapeHtml(x.image_url)}" alt="">`:({mask:'◉',outfit:'♜',avatar_frame:'⬡',effect:'✦',nameplate:'♛'})[x.category]||'✦'}</div><div class="hub-item-info"><b>${escapeHtml(x.name)}</b><small>${cats[x.category]||'ویژه'} · ${escapeHtml(x.description||'آیتم تزئینی')}</small><strong>${formatStars(x.price_stars)} ★</strong></div><button class="hub-buy" data-buy="${escapeHtml(x.id)}">${currentUser?'جزئیات خرید':'ورود برای خرید'}</button></article>`).join('')||'<p class="hub-empty">هنوز کالایی در فروشگاه ثبت نشده است.</p>';
-   else box.innerHTML=(d.inventory||[]).map(x=>{const item=x.shop_items||{};return `<article class="hub-item"><div class="hub-item-art">✦</div><div class="hub-item-info"><b>${escapeHtml(item.name||'آیتم')}</b><small>${cats[item.category]||'ویژه'}</small></div><button class="hub-buy" data-equip="${escapeHtml(x.id)}">${x.is_equipped?'فعال شده':'استفاده'}</button></article>`}).join('')||'<p class="hub-empty">هنوز وسیله‌ای نداری. از فروشگاه شروع کن.</p>';
+  openModal(`<div class="hub-page"><div class="hub-heading"><div><span class="eyebrow">BLACK MARKET</span><h2>بازار سیاه</h2><p>ظاهر اختصاصی بساز؛ هیچ وسیله‌ای قدرت بازی را تغییر نمی‌دهد.</p></div><div class="hub-stars">✦ ${formatStars(currentWallet?.balance)} ★</div></div><div class="hub-tabs"><button class="selected" data-shop-tab="catalog">فروشگاه</button>${currentUser?`<button data-shop-tab="inventory">موجودی من (${(d.inventory||[]).length})</button>`:''}${adminData?'<button data-shop-tab="admin">مدیریت فروشگاه</button>':''}</div><div id="shopContent"></div>${currentUser?'':'<p class="hub-note">برای مشاهده موجودی و استفاده از آیتم‌ها، مینی‌اپ را از داخل ربات تلگرام باز کن. فعلاً می‌توانی کاتالوگ را بدون ورود ببینی.</p>'}</div>`);
+  const box=$('#shopContent');
+  const renderCatalog=()=>{
+   box.innerHTML=(d.items||[]).map(x=>`<article class="hub-item"><div class="hub-item-art">${x.image_url?`<img src="${escapeHtml(x.image_url)}" alt="">`:({mask:'◉',outfit:'♜',avatar_frame:'⬡',effect:'✦',nameplate:'♛'})[x.category]||'✦'}</div><div class="hub-item-info"><b>${escapeHtml(x.name)}</b><small>${cats[x.category]||'ویژه'} · ${escapeHtml(x.description||'آیتم تزئینی')}</small><strong>${formatStars(x.price_stars)} ★</strong></div><button class="hub-buy" data-buy="${escapeHtml(x.id)}">${currentUser?'جزئیات خرید':'ورود برای خرید'}</button></article>`).join('')||'<p class="hub-empty">هنوز کالایی در فروشگاه ثبت نشده است.</p>';
    $$('[data-buy]',box).forEach(b=>b.onclick=()=>notify(currentUser?'خرید Stars هنوز به پرداخت امن ربات متصل نشده؛ مبلغی کسر نمی‌شود.':'برای خرید، مینی‌اپ را از ربات تلگرام باز کن.'));
+  };
+  const renderInventory=()=>{
+   box.innerHTML=(d.inventory||[]).map(x=>{const item=x.shop_items||{};return `<article class="hub-item"><div class="hub-item-art">${item.image_url?`<img src="${escapeHtml(item.image_url)}" alt="">`:'✦'}</div><div class="hub-item-info"><b>${escapeHtml(item.name||'آیتم')}</b><small>${cats[item.category]||'ویژه'}</small></div><button class="hub-buy" data-equip="${escapeHtml(x.id)}">${x.is_equipped?'فعال شده':'استفاده'}</button></article>`}).join('')||'<p class="hub-empty">هنوز وسیله‌ای نداری. از فروشگاه شروع کن.</p>';
    $$('[data-equip]',box).forEach(b=>b.onclick=async()=>{b.disabled=true;try{await apiPost('/api/me',{action:'equip',inventory_id:b.dataset.equip});notify('وسیله فعال شد');shopPage()}catch(e){notify(e.message);b.disabled=false}});
   };
+  const renderAdmin=()=>{
+   if(!adminData){box.innerHTML='<p class="hub-empty">دسترسی مدیریت برای این حساب فعال نیست.</p>';return}
+   box.innerHTML=`<div class="admin-shop-head"><b>مدیریت آیتم‌ها</b><button class="hub-buy" id="newShopItem">＋ محصول جدید</button></div><div id="adminEditor" class="admin-editor"><p class="hub-note">برای افزودن محصول جدید، دکمه بالا را بزن یا یکی از محصولات را ویرایش کن.</p></div><div class="admin-shop-list">${(adminData.items||[]).map(x=>`<article class="hub-item"><div class="hub-item-art">${x.image_url?`<img src="${escapeHtml(x.image_url)}" alt="">`:'✦'}</div><div class="hub-item-info"><b>${escapeHtml(x.name)}</b><small>${cats[x.category]||'ویژه'} · ${formatStars(x.price_stars)} ★ · ${x.is_active?'فعال':'غیرفعال'}</small></div><button class="hub-buy" data-edit-item="${escapeHtml(x.id)}">ویرایش</button><button class="hub-buy" data-toggle-item="${escapeHtml(x.id)}" data-active="${x.is_active?'1':'0'}">${x.is_active?'خاموش':'فعال'}</button></article>`).join('')||'<p class="hub-empty">محصولی ثبت نشده است.</p>'}</div><h3 class="admin-subtitle">آخرین خریدها</h3>${(adminData.purchases||[]).map(p=>`<div class="admin-purchase"><b>${escapeHtml(p.shop_items?.name||'آیتم')}</b><small>${escapeHtml(p.users?.full_name||'بازیکن')} · ${formatStars(p.amount_stars)} ★ · ${escapeHtml(p.status)}</small></div>`).join('')||'<p class="hub-empty">هنوز خریدی ثبت نشده است.</p>'}`;
+   const editor=$('#adminEditor');
+   const showForm=(item={})=>{
+    editor.innerHTML=`<form id="shopItemForm" class="admin-item-form"><label>نام آیتم<input name="name" maxlength="60" required value="${escapeHtml(item.name||'')}" placeholder="مثلاً نقاب شب"></label><label>دسته‌بندی<select name="category"><option value="mask">نقاب</option><option value="outfit">لباس</option><option value="avatar_frame">قاب آواتار</option><option value="effect">افکت پروفایل</option><option value="nameplate">پلاک نام</option></select></label><label>توضیحات<textarea name="description" maxlength="300" rows="2" placeholder="توضیح کوتاه محصول">${escapeHtml(item.description||'')}</textarea></label><label>قیمت (ستاره)<input name="price_stars" type="number" min="1" max="10000" required value="${Number(item.price_stars||35)}"></label><label>تصویر محصول (JPG / PNG / WEBP، حداکثر ۳ مگابایت)<input name="image" type="file" accept="image/jpeg,image/png,image/webp"></label><div class="admin-image-preview">${item.image_url?`<img src="${escapeHtml(item.image_url)}" alt="پیش‌نمایش">`:'تصویری انتخاب نشده'}</div><button class="primary-btn" type="submit">${item.id?'ذخیره تغییرات':'ثبت محصول'}</button><button class="outline-btn" type="button" id="cancelShopEdit">انصراف</button></form>`;
+    const form=$('#shopItemForm');form.elements.category.value=item.category||'mask';
+    $('#cancelShopEdit').onclick=()=>{editor.innerHTML='<p class="hub-note">فرم بسته شد. برای افزودن محصول یا ویرایش، از دکمه‌های بالا استفاده کن.</p>'};
+    form.onsubmit=async ev=>{
+     ev.preventDefault();const submit=form.querySelector('[type=submit]');submit.disabled=true;submit.textContent='در حال ذخیره…';
+     try{
+      let imageUrl=item.image_url||null;const file=form.elements.image.files[0];
+      if(file){
+       if(file.size>3*1024*1024)throw new Error('حجم تصویر بیشتر از ۳ مگابایت است');
+       const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('خواندن تصویر ناموفق بود'));reader.readAsDataURL(file)});
+       const uploaded=await apiPost('/api/admin',{action:'upload',image_data:dataUrl});imageUrl=uploaded.image_url;
+      }
+      const payload={action:item.id?'update':'create',id:item.id,name:form.elements.name.value,category:form.elements.category.value,description:form.elements.description.value,price_stars:form.elements.price_stars.value,image_url:imageUrl};
+      await apiPost('/api/admin',payload);notify('محصول ذخیره شد');shopPage();
+     }catch(e){notify(e.message);submit.disabled=false;submit.textContent=item.id?'ذخیره تغییرات':'ثبت محصول'}
+    };
+   };
+   $('#newShopItem').onclick=()=>showForm();
+   $$('[data-edit-item]',box).forEach(b=>b.onclick=()=>showForm((adminData.items||[]).find(x=>x.id===b.dataset.editItem)||{}));
+   $$('[data-toggle-item]',box).forEach(b=>b.onclick=async()=>{b.disabled=true;try{await apiPost('/api/admin',{action:'toggle',id:b.dataset.toggleItem,is_active:b.dataset.active!=='1'});notify('وضعیت محصول تغییر کرد');shopPage()}catch(e){notify(e.message);b.disabled=false}});
+  };
+  const render=tab=>{if(tab==='catalog')renderCatalog();else if(tab==='inventory')renderInventory();else renderAdmin()};
   render('catalog');
   $$('[data-shop-tab]').forEach(b=>b.onclick=()=>{$$('[data-shop-tab]').forEach(x=>x.classList.toggle('selected',x===b));render(b.dataset.shopTab)});
  }catch(e){openModal(`<div class="hub-page"><h2>بازار سیاه</h2><p>${escapeHtml(e.message)}</p><button class="outline-btn modal-action" id="retryShop">تلاش دوباره</button></div>`);$('#retryShop').onclick=shopPage}
