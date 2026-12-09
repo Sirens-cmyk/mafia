@@ -355,7 +355,7 @@ async function shopPage(){
   let d={items:publicData.items||[],inventory:[]}, adminData=null;
   if(currentUser){
     d=await hubRequest('shop');
-    try{adminData=await apiPost('/api/admin',{action:'list'})}catch(_){adminData=null}
+    try{adminData=await hubRequest('admin_shop_list')}catch(_){adminData=null}
   }
   const cats={mask:'نقاب',outfit:'لباس',avatar_frame:'قاب آواتار',effect:'افکت پروفایل',nameplate:'پلاک نام'};
   openModal(`<div class="hub-page"><div class="hub-heading"><div><span class="eyebrow">BLACK MARKET</span><h2>بازار سیاه</h2><p>ظاهر اختصاصی بساز؛ هیچ وسیله‌ای قدرت بازی را تغییر نمی‌دهد.</p></div><div class="hub-stars">✦ ${formatStars(currentWallet?.balance)} ★</div></div><div class="hub-tabs"><button class="selected" data-shop-tab="catalog">فروشگاه</button>${currentUser?`<button data-shop-tab="inventory">موجودی من (${(d.inventory||[]).length})</button>`:''}${adminData?'<button data-shop-tab="admin">مدیریت فروشگاه</button>':''}</div><div id="shopContent"></div>${currentUser?'':'<p class="hub-note">برای مشاهده موجودی و استفاده از آیتم‌ها، مینی‌اپ را از داخل ربات تلگرام باز کن. فعلاً می‌توانی کاتالوگ را بدون ورود ببینی.</p>'}</div>`);
@@ -383,16 +383,16 @@ async function shopPage(){
       if(file){
        if(file.size>3*1024*1024)throw new Error('حجم تصویر بیشتر از ۳ مگابایت است');
        const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('خواندن تصویر ناموفق بود'));reader.readAsDataURL(file)});
-       const uploaded=await apiPost('/api/admin',{action:'upload',image_data:dataUrl});imageUrl=uploaded.image_url;
+       const uploaded=await apiPost('/api/me',{action:'admin_shop_upload',image_data:dataUrl});imageUrl=uploaded.image_url;
       }
-      const payload={action:item.id?'update':'create',id:item.id,name:form.elements.name.value,category:form.elements.category.value,description:form.elements.description.value,price_stars:form.elements.price_stars.value,image_url:imageUrl};
-      await apiPost('/api/admin',payload);notify('محصول ذخیره شد');shopPage();
+      const payload={action:item.id?'admin_shop_update':'admin_shop_create',id:item.id,name:form.elements.name.value,category:form.elements.category.value,description:form.elements.description.value,price_stars:form.elements.price_stars.value,image_url:imageUrl};
+      await apiPost('/api/me',payload);notify('محصول ذخیره شد');shopPage();
      }catch(e){notify(e.message);submit.disabled=false;submit.textContent=item.id?'ذخیره تغییرات':'ثبت محصول'}
     };
    };
    $('#newShopItem').onclick=()=>showForm();
    $$('[data-edit-item]',box).forEach(b=>b.onclick=()=>showForm((adminData.items||[]).find(x=>x.id===b.dataset.editItem)||{}));
-   $$('[data-toggle-item]',box).forEach(b=>b.onclick=async()=>{b.disabled=true;try{await apiPost('/api/admin',{action:'toggle',id:b.dataset.toggleItem,is_active:b.dataset.active!=='1'});notify('وضعیت محصول تغییر کرد');shopPage()}catch(e){notify(e.message);b.disabled=false}});
+   $$('[data-toggle-item]',box).forEach(b=>b.onclick=async()=>{b.disabled=true;try{await apiPost('/api/me',{action:'admin_shop_toggle',id:b.dataset.toggleItem,is_active:b.dataset.active!=='1'});notify('وضعیت محصول تغییر کرد');shopPage()}catch(e){notify(e.message);b.disabled=false}});
   };
   const render=tab=>{if(tab==='catalog')renderCatalog();else if(tab==='inventory')renderInventory();else renderAdmin()};
   render('catalog');
