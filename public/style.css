@@ -150,3 +150,22 @@ button:disabled{cursor:not-allowed;filter:grayscale(.25);}
 .hub-menu-grid button{display:flex;flex-direction:column;align-items:flex-start;gap:7px;text-align:right;border:1px solid #2c3a50;background:linear-gradient(145deg,#1b2638,#111824);color:#e9d6ae;border-radius:15px;padding:15px;font-size:21px}
 .hub-menu-grid b{font-size:13px}.hub-menu-grid small{font-size:10px;color:#9eabba}
 @media(max-width:380px){.hub-role-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hub-item{gap:7px;padding:9px}.hub-item-art{width:44px;height:44px;flex-basis:44px}}
+
+
+/* In-game shop administration */
+.admin-shop-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
+.admin-shop-head>b,.admin-subtitle{color:#f0d49a;font-size:14px}
+.admin-editor{padding:12px;margin:10px 0;border:1px solid #b78e4c55;border-radius:15px;background:linear-gradient(145deg,#1b2638,#111824)}
+.admin-item-form{display:grid;gap:10px}
+.admin-item-form label{display:grid;gap:6px;color:#c5cfdb;font-size:11px}
+.admin-item-form input,.admin-item-form select,.admin-item-form textarea{width:100%;min-width:0;border:1px solid #34445a;border-radius:10px;background:#0b1421;color:#f2eee5;padding:11px;font:inherit;font-size:13px;box-sizing:border-box}
+.admin-item-form input[type=file]{font-size:10px;padding:8px}
+.admin-item-form button{width:100%;min-height:42px}
+.admin-image-preview{min-height:52px;display:grid;place-items:center;color:#8f9caf;font-size:11px;border:1px dashed #64748b;border-radius:10px;overflow:hidden}
+.admin-image-preview img{max-width:100%;max-height:150px;object-fit:contain}
+.admin-shop-list{margin-top:12px}
+.admin-shop-list .hub-item{flex-wrap:wrap}
+.admin-shop-list .hub-item-info{min-width:100px}
+.admin-purchase{display:flex;justify-content:space-between;gap:8px;padding:10px;margin:7px 0;border-radius:10px;background:#111a27;border:1px solid #29364a}
+.admin-purchase b{font-size:11px}.admin-purchase small{font-size:10px;color:#9ca9ba;text-align:left}
+.admin-subtitle{margin:18px 0 8px}
