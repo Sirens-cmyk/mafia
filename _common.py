@@ -23,7 +23,7 @@ def send(handler, status, payload):
 def read_json(handler):
     try:
         length = int(handler.headers.get('Content-Length', '0'))
-        if length < 1 or length > 65536:
+        if length < 1 or length > 5_500_000:
             raise ApiError(400, 'درخواست نامعتبر است')
         return json.loads(handler.rfile.read(length))
     except ApiError:
