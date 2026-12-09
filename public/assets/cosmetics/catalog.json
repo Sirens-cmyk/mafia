@@ -1,0 +1,218 @@
+{
+  "project": "Mafia Pro",
+  "theme": "noir-gold",
+  "currency": "Telegram Stars",
+  "note": "Concept crop assets are in the separate cosmetics pack; review and upload them to Supabase Storage before enabling these catalog entries.",
+  "items": [
+    {
+      "slug": "avatars-01",
+      "name_fa": "رئیس مافیا",
+      "category": "avatar",
+      "price_stars": 120,
+      "image": "avatars/avatars-01.webp"
+    },
+    {
+      "slug": "avatars-02",
+      "name_fa": "بانوی مافیا",
+      "category": "avatar",
+      "price_stars": 110,
+      "image": "avatars/avatars-02.webp"
+    },
+    {
+      "slug": "avatars-03",
+      "name_fa": "کارآگاه",
+      "category": "avatar",
+      "price_stars": 100,
+      "image": "avatars/avatars-03.webp"
+    },
+    {
+      "slug": "avatars-04",
+      "name_fa": "سایه",
+      "category": "avatar",
+      "price_stars": 130,
+      "image": "avatars/avatars-04.webp"
+    },
+    {
+      "slug": "avatars-05",
+      "name_fa": "ملکه شب",
+      "category": "avatar",
+      "price_stars": 140,
+      "image": "avatars/avatars-05.webp"
+    },
+    {
+      "slug": "outfits-01",
+      "name_fa": "کت کلاسیک",
+      "category": "outfit",
+      "price_stars": 90,
+      "image": "outfits/outfits-01.webp"
+    },
+    {
+      "slug": "outfits-02",
+      "name_fa": "لباس ویژه",
+      "category": "outfit",
+      "price_stars": 110,
+      "image": "outfits/outfits-02.webp"
+    },
+    {
+      "slug": "outfits-03",
+      "name_fa": "استایل کارآگاه",
+      "category": "outfit",
+      "price_stars": 100,
+      "image": "outfits/outfits-03.webp"
+    },
+    {
+      "slug": "outfits-04",
+      "name_fa": "لباس سلطنتی",
+      "category": "outfit",
+      "price_stars": 130,
+      "image": "outfits/outfits-04.webp"
+    },
+    {
+      "slug": "outfits-05",
+      "name_fa": "لباس سایه",
+      "category": "outfit",
+      "price_stars": 120,
+      "image": "outfits/outfits-05.webp"
+    },
+    {
+      "slug": "masks-01",
+      "name_fa": "نقاب طلایی",
+      "category": "mask",
+      "price_stars": 55,
+      "image": "masks/masks-01.webp"
+    },
+    {
+      "slug": "masks-02",
+      "name_fa": "نقاب شبح",
+      "category": "mask",
+      "price_stars": 65,
+      "image": "masks/masks-02.webp"
+    },
+    {
+      "slug": "masks-03",
+      "name_fa": "نقاب جمجمه",
+      "category": "mask",
+      "price_stars": 75,
+      "image": "masks/masks-03.webp"
+    },
+    {
+      "slug": "masks-04",
+      "name_fa": "نقاب گرگ",
+      "category": "mask",
+      "price_stars": 70,
+      "image": "masks/masks-04.webp"
+    },
+    {
+      "slug": "masks-05",
+      "name_fa": "نقاب خونین",
+      "category": "mask",
+      "price_stars": 80,
+      "image": "masks/masks-05.webp"
+    },
+    {
+      "slug": "frames-01",
+      "name_fa": "قاب سلطنتی",
+      "category": "avatar_frame",
+      "price_stars": 60,
+      "image": "frames/frames-01.webp"
+    },
+    {
+      "slug": "frames-02",
+      "name_fa": "قاب خونین",
+      "category": "avatar_frame",
+      "price_stars": 65,
+      "image": "frames/frames-02.webp"
+    },
+    {
+      "slug": "frames-03",
+      "name_fa": "قاب یخی",
+      "category": "avatar_frame",
+      "price_stars": 60,
+      "image": "frames/frames-03.webp"
+    },
+    {
+      "slug": "frames-04",
+      "name_fa": "قاب نئونی",
+      "category": "avatar_frame",
+      "price_stars": 55,
+      "image": "frames/frames-04.webp"
+    },
+    {
+      "slug": "frames-05",
+      "name_fa": "قاب افسانه‌ای",
+      "category": "avatar_frame",
+      "price_stars": 90,
+      "image": "frames/frames-05.webp"
+    },
+    {
+      "slug": "effects-01",
+      "name_fa": "افکت شعله",
+      "category": "effect",
+      "price_stars": 90,
+      "image": "effects/effects-01.webp"
+    },
+    {
+      "slug": "effects-02",
+      "name_fa": "افکت یخ",
+      "category": "effect",
+      "price_stars": 90,
+      "image": "effects/effects-02.webp"
+    },
+    {
+      "slug": "effects-03",
+      "name_fa": "افکت سایه",
+      "category": "effect",
+      "price_stars": 95,
+      "image": "effects/effects-03.webp"
+    },
+    {
+      "slug": "effects-04",
+      "name_fa": "افکت هاله",
+      "category": "effect",
+      "price_stars": 85,
+      "image": "effects/effects-04.webp"
+    },
+    {
+      "slug": "effects-05",
+      "name_fa": "افکت گلیتر قرمز",
+      "category": "effect",
+      "price_stars": 85,
+      "image": "effects/effects-05.webp"
+    },
+    {
+      "slug": "nameplates-01",
+      "name_fa": "افسانه",
+      "category": "nameplate",
+      "price_stars": 70,
+      "image": "nameplates/nameplates-01.webp"
+    },
+    {
+      "slug": "nameplates-02",
+      "name_fa": "رئیس مافیا",
+      "category": "nameplate",
+      "price_stars": 80,
+      "image": "nameplates/nameplates-02.webp"
+    },
+    {
+      "slug": "nameplates-03",
+      "name_fa": "کارآگاه",
+      "category": "nameplate",
+      "price_stars": 70,
+      "image": "nameplates/nameplates-03.webp"
+    },
+    {
+      "slug": "nameplates-04",
+      "name_fa": "سایه‌نشین",
+      "category": "nameplate",
+      "price_stars": 75,
+      "image": "nameplates/nameplates-04.webp"
+    },
+    {
+      "slug": "nameplates-05",
+      "name_fa": "VIP",
+      "category": "nameplate",
+      "price_stars": 100,
+      "image": "nameplates/nameplates-05.webp"
+    }
+  ]
+}
