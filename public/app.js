@@ -5,6 +5,13 @@ function openModal(html){content.innerHTML=html;modal.classList.add('show');moda
 function closeModal(){modal.classList.remove('show');modal.setAttribute('aria-hidden','true')}
 $('#closeModal').onclick=closeModal;modal.addEventListener('click',e=>{if(e.target===modal)closeModal()});
 modal.addEventListener('click',async e=>{
+ const topup=e.target.closest('[data-topup]');
+ if(topup){
+  e.preventDefault();e.stopPropagation();
+  if(topup.disabled)return;
+  createWalletInvoice(Number(topup.dataset.topup),topup);
+  return;
+ }
  const b=e.target.closest('#setupPaymentWebhook');
  if(!b)return;
  e.preventDefault();e.stopPropagation();
@@ -449,7 +456,7 @@ async function createWalletInvoice(amount, button){
 function playerProfilePage(){
  if(!currentUser){notify('برای مشاهده پروفایل وارد تلگرام شو');return}
  openModal(`<div class="hub-page"><span class="eyebrow">PLAYER IDENTITY</span><h2>${escapeHtml(currentUser.full_name||'بازیکن')}</h2><p>${currentUser.username?'@'+escapeHtml(currentUser.username):'حساب تلگرام متصل است'}</p><div class="hub-stat-grid"><div><b>${formatStars(currentUser.wins)}</b><small>برد</small></div><div><b>${formatStars(currentUser.games_played)}</b><small>بازی</small></div><div><b>${formatStars(currentUser.xp)}</b><small>XP</small></div><div><b>${formatStars(currentUser.level)}</b><small>سطح</small></div></div><div class="hub-event"><b>کیف پول</b><h2 id="profileWalletBalance">${formatStars(currentWallet?.balance)} ★</h2><small>موجودی فقط پس از تأیید پرداخت توسط سرور افزایش پیدا می‌کند.</small><div class="wallet-topup-grid"><button class="hub-buy" data-topup="10">۱۰ ★</button><button class="hub-buy" data-topup="20">۲۰ ★</button><button class="hub-buy" data-topup="50">۵۰ ★</button><button class="hub-buy" data-topup="100">۱۰۰ ★</button></div><p class="hub-note">با انتخاب مبلغ، پنجره رسمی پرداخت تلگرام باز می‌شود. تا تأیید نهایی سرور، موجودی تغییر نمی‌کند.</p><button class="outline-btn modal-action" id="setupPaymentWebhook">اتصال امن وب‌هوک پرداخت (مدیر)</button><p id="webhookStatus" class="hub-note" role="status" aria-live="polite">برای اتصال، این دکمه را بزن.</p></div><button class="outline-btn modal-action" id="profileShop">رفتن به بازار سیاه</button></div>`);
- $('[data-topup]').forEach(b=>b.onclick=()=>createWalletInvoice(Number(b.dataset.topup),b));
+ // Wallet top-up clicks are handled by the modal's delegated click listener.
 
  $('#profileShop').onclick=shopPage;
 }
