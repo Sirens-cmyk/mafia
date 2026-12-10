@@ -428,12 +428,24 @@ async function createWalletInvoice(amount, button){
 }
 function playerProfilePage(){
  if(!currentUser){notify('برای مشاهده پروفایل وارد تلگرام شو');return}
- openModal(`<div class="hub-page"><span class="eyebrow">PLAYER IDENTITY</span><h2>${escapeHtml(currentUser.full_name||'بازیکن')}</h2><p>${currentUser.username?'@'+escapeHtml(currentUser.username):'حساب تلگرام متصل است'}</p><div class="hub-stat-grid"><div><b>${formatStars(currentUser.wins)}</b><small>برد</small></div><div><b>${formatStars(currentUser.games_played)}</b><small>بازی</small></div><div><b>${formatStars(currentUser.xp)}</b><small>XP</small></div><div><b>${formatStars(currentUser.level)}</b><small>سطح</small></div></div><div class="hub-event"><b>کیف پول</b><h2 id="profileWalletBalance">${formatStars(currentWallet?.balance)} ★</h2><small>موجودی فقط پس از تأیید پرداخت توسط سرور افزایش پیدا می‌کند.</small><div class="wallet-topup-grid"><button class="hub-buy" data-topup="10">۱۰ ★</button><button class="hub-buy" data-topup="20">۲۰ ★</button><button class="hub-buy" data-topup="50">۵۰ ★</button><button class="hub-buy" data-topup="100">۱۰۰ ★</button></div><p class="hub-note">با انتخاب مبلغ، پنجره رسمی پرداخت تلگرام باز می‌شود. تا تأیید نهایی سرور، موجودی تغییر نمی‌کند.</p><button class="outline-btn modal-action" id="setupPaymentWebhook">اتصال امن وب‌هوک پرداخت (مدیر)</button></div><button class="outline-btn modal-action" id="profileShop">رفتن به بازار سیاه</button></div>`);
+ openModal(`<div class="hub-page"><span class="eyebrow">PLAYER IDENTITY</span><h2>${escapeHtml(currentUser.full_name||'بازیکن')}</h2><p>${currentUser.username?'@'+escapeHtml(currentUser.username):'حساب تلگرام متصل است'}</p><div class="hub-stat-grid"><div><b>${formatStars(currentUser.wins)}</b><small>برد</small></div><div><b>${formatStars(currentUser.games_played)}</b><small>بازی</small></div><div><b>${formatStars(currentUser.xp)}</b><small>XP</small></div><div><b>${formatStars(currentUser.level)}</b><small>سطح</small></div></div><div class="hub-event"><b>کیف پول</b><h2 id="profileWalletBalance">${formatStars(currentWallet?.balance)} ★</h2><small>موجودی فقط پس از تأیید پرداخت توسط سرور افزایش پیدا می‌کند.</small><div class="wallet-topup-grid"><button class="hub-buy" data-topup="10">۱۰ ★</button><button class="hub-buy" data-topup="20">۲۰ ★</button><button class="hub-buy" data-topup="50">۵۰ ★</button><button class="hub-buy" data-topup="100">۱۰۰ ★</button></div><p class="hub-note">با انتخاب مبلغ، پنجره رسمی پرداخت تلگرام باز می‌شود. تا تأیید نهایی سرور، موجودی تغییر نمی‌کند.</p><button class="outline-btn modal-action" id="setupPaymentWebhook">اتصال امن وب‌هوک پرداخت (مدیر)</button><p id="webhookStatus" class="hub-note" role="status" aria-live="polite">برای اتصال، این دکمه را بزن.</p></div><button class="outline-btn modal-action" id="profileShop">رفتن به بازار سیاه</button></div>`);
  $('[data-topup]').forEach(b=>b.onclick=()=>createWalletInvoice(Number(b.dataset.topup),b));
  $('#setupPaymentWebhook').onclick=async ev=>{
-  const b=ev.currentTarget;b.disabled=true;b.textContent='در حال بررسی اتصال…';
-  try{const result=await apiPost('/api/me',{action:'admin_webhook_setup'});notify(result.already_configured?'وب‌هوک پرداخت از قبل متصل است':'وب‌هوک پرداخت با موفقیت متصل شد');b.textContent='وب‌هوک متصل است'}
-  catch(e){notify(e.message);b.disabled=false;b.textContent='اتصال امن وب‌هوک پرداخت (مدیر)'}
+  const b=ev.currentTarget, status=$('#webhookStatus');
+  b.disabled=true;b.textContent='در حال بررسی اتصال…';
+  if(status)status.textContent='درخواست به سرور ارسال شد؛ لطفاً چند ثانیه صبر کن.';
+  try{
+   const result=await apiPost('/api/me',{action:'admin_webhook_setup'});
+   const message=result.already_configured?'وب‌هوک از قبل روی همین آدرس متصل است.':'وب‌هوک با موفقیت به نسخه آزمایشی متصل شد.';
+   if(status)status.textContent=message;
+   if(tg?.showAlert)tg.showAlert(message);else notify(message);
+   b.textContent='وب‌هوک متصل است';
+  }catch(e){
+   const message=e?.message||'اتصال وب‌هوک ناموفق بود';
+   if(status)status.textContent='خطا: '+message;
+   if(tg?.showAlert)tg.showAlert(message);else notify(message);
+   b.disabled=false;b.textContent='تلاش دوباره برای اتصال وب‌هوک';
+  }
  };
  $('#profileShop').onclick=shopPage;
 }
