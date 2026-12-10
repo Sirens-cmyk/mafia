@@ -151,6 +151,26 @@ class handler(Handler):
             user = authenticated_user(body)
             uid = str(user['id'])
 
+            if mode == 'admin_webhook_setup':
+                tg = authenticated_telegram_user(body)
+                if not is_admin_telegram(tg.get('id')):
+                    raise ApiError(403, 'فقط مدیر می‌تواند اتصال وب‌هوک را تنظیم کند')
+                secret = os.environ.get('TELEGRAM_WEBHOOK_SECRET', '')
+                if not secret:
+                    raise ApiError(500, 'TELEGRAM_WEBHOOK_SECRET در محیط Preview تنظیم نشده است')
+                target_url = 'https://mafia-git-mafia-platform-v1-hos24.vercel.app/api/me'
+                info = telegram_api_call('getWebhookInfo', {})
+                existing_url = str(info.get('url') or '')
+                if existing_url and existing_url != target_url:
+                    raise ApiError(409, 'این ربات از قبل وب‌هوک دیگری دارد؛ برای جلوگیری از قطع دستورات فعلی ربات، آن را خودکار جایگزین نکردم.')
+                if not existing_url:
+                    telegram_api_call('setWebhook', {
+                        'url': target_url,
+                        'secret_token': secret,
+                        'allowed_updates': ['message', 'pre_checkout_query']
+                    })
+                return {'ok': True, 'webhook_url': target_url, 'already_configured': bool(existing_url)}
+
             if mode == 'chat_send':
                 code = str(body.get('code') or '').strip().upper()
                 message = str(body.get('message') or '')
