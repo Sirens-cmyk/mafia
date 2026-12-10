@@ -1,5 +1,6 @@
-import os, re, base64, uuid, urllib.request, urllib.error
-from _common import Handler, authenticated_user, authenticated_telegram_user, is_admin_telegram, sb_request, ApiError, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, require_env
+import os, re, base64, uuid, json, hmac, urllib.request, urllib.error, urllib.parse
+from datetime import datetime, timezone
+from _common import Handler, authenticated_user, authenticated_telegram_user, get_or_create_user, is_admin_telegram, sb_request, ApiError, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, TELEGRAM_BOT_TOKEN, require_env
 
 
 SHOP_CATEGORIES = {'mask', 'outfit', 'avatar_frame', 'effect', 'nameplate'}
@@ -33,12 +34,122 @@ def upload_shop_image(data_url):
         raise ApiError(502, 'آپلود تصویر در فضای ذخیره‌سازی ناموفق بود')
     return SUPABASE_URL + '/storage/v1/object/public/shop-assets/' + name
 
+
+def telegram_api_call(method, payload):
+    require_env(telegram=True)
+    url = 'https://api.telegram.org/bot' + TELEGRAM_BOT_TOKEN + '/' + method
+    req = urllib.request.Request(url, data=json.dumps(payload, ensure_ascii=False).encode('utf-8'),
+        headers={'Content-Type': 'application/json'}, method='POST')
+    try:
+        with urllib.request.urlopen(req, timeout=12) as response:
+            result = json.loads(response.read())
+    except Exception as exc:
+        print('TELEGRAM_API_ERROR', method, type(exc).__name__, str(exc)[:300], flush=True)
+        raise ApiError(502, 'ارتباط با درگاه تلگرام ناموفق بود')
+    if not result.get('ok'):
+        print('TELEGRAM_API_REJECTED', method, str(result)[:500], flush=True)
+        raise ApiError(502, 'تلگرام درخواست را نپذیرفت')
+    return result.get('result') or {}
+
+def find_pending_star_invoice(payload):
+    encoded = urllib.parse.quote(payload, safe='')
+    rows = sb_request('telegram_star_invoices?select=id,user_id,telegram_user_id,payload,amount_stars,currency,status,expires_at'
+                      '&payload=eq.' + encoded + '&limit=1') or []
+    if not rows:
+        return None
+    invoice = rows[0]
+    try:
+        expiry = datetime.fromisoformat(str(invoice.get('expires_at')).replace('Z', '+00:00'))
+        if expiry.tzinfo is None:
+            expiry = expiry.replace(tzinfo=timezone.utc)
+        if expiry <= datetime.now(timezone.utc):
+            return None
+    except Exception:
+        return None
+    return invoice
+
 class handler(Handler):
     def do_POST(self):
         def action():
             body = self.json_body()
-            user = authenticated_user(body)
+
+            # Telegram Bot API webhook shares this existing serverless function,
+            # keeping the project within the Vercel Hobby function limit.
+            supplied_secret = self.headers.get('X-Telegram-Bot-Api-Secret-Token', '')
+            if supplied_secret:
+                expected_secret = os.environ.get('TELEGRAM_WEBHOOK_SECRET', '')
+                if not expected_secret or not hmac.compare_digest(expected_secret, supplied_secret):
+                    raise ApiError(401, 'Webhook authentication failed')
+                update_id = body.get('update_id')
+                if 'pre_checkout_query' in body:
+                    query = body['pre_checkout_query']
+                    invoice = find_pending_star_invoice(str(query.get('invoice_payload') or ''))
+                    valid = bool(invoice
+                        and invoice.get('status') == 'pending'
+                        and invoice.get('currency') == query.get('currency') == 'XTR'
+                        and int(invoice.get('amount_stars', -1)) == int(query.get('total_amount', -2))
+                        and int(invoice.get('telegram_user_id', 0)) == int((query.get('from') or {}).get('id', 0)))
+                    telegram_api_call('answerPreCheckoutQuery', {
+                        'pre_checkout_query_id': query['id'],
+                        'ok': valid,
+                        **({} if valid else {'error_message': 'این فاکتور معتبر یا منقضی شده است. دوباره تلاش کنید.'})
+                    })
+                    return {'ok': True, 'handled': 'pre_checkout_query', 'accepted': valid}
+
+                message = body.get('message') or body.get('business_message') or {}
+                payment = message.get('successful_payment')
+                if payment:
+                    tg_id = int((message.get('from') or {}).get('id', 0))
+                    result = sb_request('rpc/finalize_telegram_star_payment', 'POST', {
+                        'p_payload': str(payment.get('invoice_payload') or ''),
+                        'p_telegram_user_id': tg_id,
+                        'p_amount_stars': int(payment.get('total_amount', 0)),
+                        'p_currency': str(payment.get('currency') or ''),
+                        'p_telegram_payment_charge_id': str(payment.get('telegram_payment_charge_id') or ''),
+                        'p_provider_payment_charge_id': str(payment.get('provider_payment_charge_id') or ''),
+                        'p_telegram_update_id': int(update_id) if update_id is not None else None
+                    })
+                    return {'ok': True, 'handled': 'successful_payment', 'result': result}
+                return {'ok': True, 'handled': 'ignored'}
+
             mode = str(body.get('action') or 'profile')
+            if mode == 'wallet_create_invoice':
+                tg = authenticated_telegram_user(body)
+                user = get_or_create_user(tg)
+                try:
+                    amount = int(body.get('amount_stars'))
+                except (TypeError, ValueError):
+                    raise ApiError(400, 'مبلغ ستاره‌ای معتبر نیست')
+                if amount < 1 or amount > 100000:
+                    raise ApiError(400, 'مبلغ باید بین ۱ تا ۱۰۰۰۰۰ ستاره باشد')
+                invoice_id = str(uuid.uuid4())
+                payload = 'mafia:wallet:' + invoice_id
+                rows = sb_request('telegram_star_invoices', 'POST', [{
+                    'id': invoice_id, 'user_id': user['id'], 'telegram_user_id': int(tg['id']),
+                    'payload': payload, 'amount_stars': amount, 'currency': 'XTR', 'status': 'pending'
+                }], 'return=representation')
+                if not rows:
+                    raise ApiError(500, 'ثبت فاکتور انجام نشد')
+                try:
+                    invoice_message = telegram_api_call('sendInvoice', {
+                        'chat_id': int(tg['id']), 'title': 'شارژ کیف پول Mafia Pro',
+                        'description': 'افزایش موجودی کیف پول بازی', 'payload': payload,
+                        'provider_token': '', 'currency': 'XTR',
+                        'prices': [{'label': 'شارژ کیف پول', 'amount': amount}]
+                    })
+                except ApiError:
+                    sb_request('telegram_star_invoices?id=eq.' + invoice_id, 'PATCH',
+                               {'status': 'failed'}, 'return=minimal')
+                    raise
+                message_id = invoice_message.get('message_id')
+                if message_id:
+                    sb_request('telegram_star_invoices?id=eq.' + invoice_id, 'PATCH',
+                               {'telegram_invoice_message_id': message_id}, 'return=minimal')
+                return {'ok': True, 'invoice_id': invoice_id, 'status': 'pending',
+                        'amount_stars': amount, 'currency': 'XTR',
+                        'message': 'فاکتور در گفتگوی ربات تلگرام ارسال شد'}
+
+            user = authenticated_user(body)
             uid = str(user['id'])
 
             if mode == 'chat_send':
