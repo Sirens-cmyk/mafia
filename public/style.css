@@ -188,3 +188,24 @@ button:disabled{cursor:not-allowed;filter:grayscale(.25);}
  #shopContent .hub-item-info small{font-size:9px}
  #shopContent .hub-buy{max-width:88px;padding:7px 6px;font-size:9px}
 }
+
+
+/* Wallet top-up choices */
+.wallet-topup-grid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:8px;
+  margin-top:16px;
+}
+.wallet-topup-grid .hub-buy{
+  min-width:0;
+  padding:12px 6px;
+  font-weight:800;
+}
+.wallet-topup-grid .hub-buy:disabled{
+  opacity:.55;
+  cursor:wait;
+}
+@media(max-width:380px){
+  .wallet-topup-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
