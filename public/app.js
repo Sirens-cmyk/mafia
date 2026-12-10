@@ -4,6 +4,26 @@ function notify(msg){if(!toast)return;toast.textContent=msg;toast.classList.add(
 function openModal(html){content.innerHTML=html;modal.classList.add('show');modal.setAttribute('aria-hidden','false')}
 function closeModal(){modal.classList.remove('show');modal.setAttribute('aria-hidden','true')}
 $('#closeModal').onclick=closeModal;modal.addEventListener('click',e=>{if(e.target===modal)closeModal()});
+modal.addEventListener('click',async e=>{
+ const b=e.target.closest('#setupPaymentWebhook');
+ if(!b)return;
+ e.preventDefault();e.stopPropagation();
+ const status=$('#webhookStatus');
+ b.disabled=true;b.textContent='در حال بررسی اتصال…';
+ if(status)status.textContent='درخواست به سرور ارسال شد؛ لطفاً چند ثانیه صبر کن.';
+ try{
+  const result=await apiPost('/api/me',{action:'admin_webhook_setup'});
+  const message=result.already_configured?'وب‌هوک از قبل روی همین آدرس متصل است.':'وب‌هوک با موفقیت به نسخه آزمایشی متصل شد.';
+  if(status)status.textContent=message;
+  if(tg?.showAlert)tg.showAlert(message);else notify(message);
+  b.textContent='وب‌هوک متصل است';
+ }catch(err){
+  const message=err?.message||'اتصال وب‌هوک ناموفق بود';
+  if(status)status.textContent='خطا: '+message;
+  if(tg?.showAlert)tg.showAlert(message);else notify(message);
+  b.disabled=false;b.textContent='تلاش دوباره برای اتصال وب‌هوک';
+ }
+});
 
 const tg=window.Telegram?.WebApp;
 let currentUser=null, currentWallet=null;
