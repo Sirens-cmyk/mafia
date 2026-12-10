@@ -407,9 +407,30 @@ async function competitionsPage(){
  openModal('<div class="hub-page"><span class="eyebrow">SEASON EVENTS</span><h2>مسابقات</h2><p>در حال بارگذاری…</p></div>');
  try{const d=await hubRequest('competitions');openModal(`<div class="hub-page"><span class="eyebrow">SEASON EVENTS</span><h2>مسابقات و رویدادها</h2>${(d.competitions||[]).map(c=>`<article class="hub-event"><b>${escapeHtml(c.title)}</b><p>${escapeHtml(c.description||'رویداد رسمی مافیا پرو')}</p><small>شروع: ${new Date(c.starts_at).toLocaleString('fa-IR')} · پایان: ${new Date(c.ends_at).toLocaleString('fa-IR')}</small><strong>${escapeHtml(c.prize_description||'جوایز طبق قوانین رویداد')}</strong></article>`).join('')||'<p class="hub-empty">در حال حاضر مسابقه فعالی ثبت نشده است.</p>'}</div>`)}catch(e){openModal(`<div class="hub-page"><h2>مسابقات</h2><p>${escapeHtml(e.message)}</p></div>`)}
 }
+async function createWalletInvoice(amount, button){
+ if(!currentUser){notify('ابتدا از داخل ربات تلگرام وارد شو');return}
+ if(!tg?.openInvoice){notify('نسخه تلگرام شما از پرداخت درون‌برنامه‌ای پشتیبانی نمی‌کند؛ تلگرام را به‌روزرسانی کن');return}
+ const oldText=button?.textContent;
+ if(button){button.disabled=true;button.textContent='در حال ساخت فاکتور…'}
+ try{
+  const data=await apiPost('/api/me',{action:'wallet_create_invoice',amount_stars:amount});
+  if(!data.invoice_link)throw new Error('لینک پرداخت از سرور دریافت نشد');
+  tg.openInvoice(data.invoice_link,async status=>{
+   if(button){button.disabled=false;button.textContent=oldText||'پرداخت'}
+   if(status==='paid'){
+    notify('پرداخت انجام شد؛ در حال بررسی ثبت امن موجودی…');
+    await authenticateTelegram();
+    setTimeout(async()=>{await authenticateTelegram();if(modal.classList.contains('show'))playerProfilePage()},1800);
+   }else if(status==='failed'){notify('پرداخت ناموفق بود؛ موجودی تغییری نکرد')}
+   else if(status==='cancelled'){notify('پرداخت لغو شد؛ مبلغی کسر نشد')}
+  });
+ }catch(e){if(button){button.disabled=false;button.textContent=oldText||'پرداخت'}notify(e.message||'ساخت فاکتور ناموفق بود')}
+}
 function playerProfilePage(){
  if(!currentUser){notify('برای مشاهده پروفایل وارد تلگرام شو');return}
- openModal(`<div class="hub-page"><span class="eyebrow">PLAYER IDENTITY</span><h2>${escapeHtml(currentUser.full_name||'بازیکن')}</h2><p>${currentUser.username?'@'+escapeHtml(currentUser.username):'حساب تلگرام متصل است'}</p><div class="hub-stat-grid"><div><b>${formatStars(currentUser.wins)}</b><small>برد</small></div><div><b>${formatStars(currentUser.games_played)}</b><small>بازی</small></div><div><b>${formatStars(currentUser.xp)}</b><small>XP</small></div><div><b>${formatStars(currentUser.level)}</b><small>سطح</small></div></div><div class="hub-event"><b>کیف پول</b><h2>${formatStars(currentWallet?.balance)} ★</h2><small>موجودی نمایشی حساب؛ تراکنش‌ها فقط پس از تأیید سرور ثبت می‌شوند.</small></div><button class="outline-btn modal-action" id="profileShop">رفتن به بازار سیاه</button></div>`);$('#profileShop').onclick=shopPage;
+ openModal(`<div class="hub-page"><span class="eyebrow">PLAYER IDENTITY</span><h2>${escapeHtml(currentUser.full_name||'بازیکن')}</h2><p>${currentUser.username?'@'+escapeHtml(currentUser.username):'حساب تلگرام متصل است'}</p><div class="hub-stat-grid"><div><b>${formatStars(currentUser.wins)}</b><small>برد</small></div><div><b>${formatStars(currentUser.games_played)}</b><small>بازی</small></div><div><b>${formatStars(currentUser.xp)}</b><small>XP</small></div><div><b>${formatStars(currentUser.level)}</b><small>سطح</small></div></div><div class="hub-event"><b>کیف پول</b><h2 id="profileWalletBalance">${formatStars(currentWallet?.balance)} ★</h2><small>موجودی فقط پس از تأیید پرداخت توسط سرور افزایش پیدا می‌کند.</small><div class="wallet-topup-grid"><button class="hub-buy" data-topup="10">۱۰ ★</button><button class="hub-buy" data-topup="20">۲۰ ★</button><button class="hub-buy" data-topup="50">۵۰ ★</button><button class="hub-buy" data-topup="100">۱۰۰ ★</button></div><p class="hub-note">با انتخاب مبلغ، پنجره رسمی پرداخت تلگرام باز می‌شود. تا تأیید نهایی سرور، موجودی تغییر نمی‌کند.</p></div><button class="outline-btn modal-action" id="profileShop">رفتن به بازار سیاه</button></div>`);
+ $('#modalContent [data-topup]').forEach(b=>b.onclick=()=>createWalletInvoice(Number(b.dataset.topup),b));
+ $('#profileShop').onclick=shopPage;
 }
 function gameMenu(){
  openModal(`<div class="hub-page"><span class="eyebrow">MAFIA PRO · MENU</span><h2>منوی بازی</h2><div class="hub-menu-grid"><button data-menu="rooms">♟<b>اتاق‌ها</b><small>ساخت و ورود به بازی</small></button><button data-menu="roles">▤<b>دفترچه نقش‌ها</b><small>قوانین و توانایی‌ها</small></button><button data-menu="shop">✦<b>بازار سیاه</b><small>نقاب و آیتم‌های ظاهری</small></button><button data-menu="ranking">♛<b>رتبه‌بندی</b><small>تالار برترین‌ها</small></button><button data-menu="events">🏆<b>مسابقات</b><small>رویدادهای فصل</small></button><button data-menu="profile">◉<b>پروفایل</b><small>آمار و کیف پول</small></button></div><p class="hub-note">پشتیبانی، مأموریت‌ها، جایزه روزانه و پنل مدیریت در مراحل بعدی به همین منو اضافه می‌شوند.</p></div>`);
