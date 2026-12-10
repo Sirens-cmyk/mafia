@@ -131,23 +131,22 @@ class handler(Handler):
                 if not rows:
                     raise ApiError(500, 'ثبت فاکتور انجام نشد')
                 try:
-                    invoice_message = telegram_api_call('sendInvoice', {
-                        'chat_id': int(tg['id']), 'title': 'شارژ کیف پول Mafia Pro',
-                        'description': 'افزایش موجودی کیف پول بازی', 'payload': payload,
-                        'provider_token': '', 'currency': 'XTR',
+                    invoice_link = telegram_api_call('createInvoiceLink', {
+                        'title': 'شارژ کیف پول Mafia Pro',
+                        'description': 'افزایش موجودی کیف پول بازی',
+                        'payload': payload,
+                        'provider_token': '',
+                        'currency': 'XTR',
                         'prices': [{'label': 'شارژ کیف پول', 'amount': amount}]
                     })
                 except ApiError:
                     sb_request('telegram_star_invoices?id=eq.' + invoice_id, 'PATCH',
                                {'status': 'failed'}, 'return=minimal')
                     raise
-                message_id = invoice_message.get('message_id')
-                if message_id:
-                    sb_request('telegram_star_invoices?id=eq.' + invoice_id, 'PATCH',
-                               {'telegram_invoice_message_id': message_id}, 'return=minimal')
                 return {'ok': True, 'invoice_id': invoice_id, 'status': 'pending',
                         'amount_stars': amount, 'currency': 'XTR',
-                        'message': 'فاکتور در گفتگوی ربات تلگرام ارسال شد'}
+                        'invoice_link': invoice_link,
+                        'message': 'فاکتور آماده پرداخت است'}
 
             user = authenticated_user(body)
             uid = str(user['id'])
